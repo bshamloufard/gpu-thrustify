@@ -12,10 +12,12 @@ use std::cell::RefCell;
 const REQUESTS: usize = 16;
 const MEMORY: usize = REQUESTS + JETS.len();
 const END: usize = MEMORY + HIDDEN;
-const MAX_COPIES: usize = 511;
+const MAX_COPIES: usize = if cfg!(feature = "bench") { 4096 } else { 511 };
 const POSE_PAIR: usize = 6;
 
 struct App {
+    #[cfg(feature = "bench")]
+    benchmark: crate::benchmark::Batch,
     model: Pilot,
     live: Live,
     copies: Vec<State>,
@@ -46,6 +48,8 @@ pub fn init(w: f32, h: f32) {
     let model = WEIGHTS.with_borrow(|b| Pilot::parse(b).unwrap());
     let live = Live::new(State::new(&model, half([w, h])));
     APP.set(Some(App {
+        #[cfg(feature = "bench")]
+        benchmark: Default::default(),
         model,
         live,
         copies: vec![],
@@ -280,4 +284,34 @@ pub fn fork() {
         app.live = Live::new(app.live.release);
         app.live.disturb();
     })
+}
+
+#[cfg(feature = "bench")]
+mod measurements {
+    use super::with;
+
+    #[no_mangle]
+    pub fn bench_reset(count: usize, masks: bool) {
+        with(|app| app.benchmark.reset(&app.model, count, masks));
+    }
+
+    #[no_mangle]
+    pub fn bench_run(kind: u32, iterations: u32) {
+        with(|app| app.benchmark.run(&app.model, kind, iterations));
+    }
+
+    #[no_mangle]
+    pub fn bench_packets() -> *const f32 {
+        with(|app| app.benchmark.packets().as_ptr())
+    }
+
+    #[no_mangle]
+    pub fn bench_read() -> *const f32 {
+        with(|app| app.benchmark.snapshot().as_ptr())
+    }
+
+    #[no_mangle]
+    pub fn bench_poses() -> *const f32 {
+        with(|app| app.benchmark.poses().as_ptr())
+    }
 }

@@ -3,3 +3,6 @@
 /web/tiny.js linguist-generated=true
 /evidence/**/*.json linguist-generated=true
 /evidence/**/*.jsonl linguist-generated=true
+# Keep machine-local traces and the benchmark runner out of the site's source download.
+/bench export-ignore
+/BENCHMARK.md export-ignore

@@ -2,6 +2,8 @@ pub mod balance;
 pub mod ball;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod batch;
+#[cfg(feature = "bench")]
+pub mod benchmark;
 #[cfg(target_arch = "wasm32")]
 mod browser;
 pub mod flight;

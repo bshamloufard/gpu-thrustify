@@ -38,11 +38,43 @@ pub struct Pilot {
     pub prior: Command,
 }
 
+#[cfg(not(feature = "packed"))]
 fn affine<const N: usize>(weights: &[f32], bias: &[f32], x: &[f32]) -> [f32; N] {
     std::array::from_fn(|i| {
         let row = &weights[i * x.len()..(i + 1) * x.len()];
         row.iter().zip(x).fold(bias[i], |a, (w, x)| a + w * x)
     })
+}
+
+// Keep each output's accumulation order intact. Eight adjacent output rows
+// become two independent f32x4 accumulators in the simd128 build.
+#[cfg(feature = "packed")]
+fn pack(weights: &mut [f32], columns: usize) {
+    let mut rows = [0.; HIDDEN * 8];
+    for block in weights.chunks_exact_mut(8 * columns) {
+        rows[..block.len()].copy_from_slice(block);
+        for (i, dst) in block.iter_mut().enumerate() {
+            *dst = rows[(i % 8) * columns + i / 8];
+        }
+    }
+}
+
+#[cfg(feature = "packed")]
+#[inline(always)]
+fn affine<const N: usize>(weights: &[f32], bias: &[f32], x: &[f32]) -> [f32; N] {
+    let mut result = [0.; N];
+    result.copy_from_slice(bias);
+    let blocks = weights.as_chunks::<8>().0.chunks_exact(x.len());
+    for (dst, block) in result.as_chunks_mut::<8>().0.iter_mut().zip(blocks) {
+        let mut sum = *dst;
+        for (row, value) in block.iter().zip(x) {
+            for i in 0..8 {
+                sum[i] += row[i] * value;
+            }
+        }
+        *dst = sum;
+    }
+    result
 }
 
 fn sigmoid(x: f32) -> f32 {
@@ -80,6 +112,14 @@ impl Pilot {
         if pilot.initial.iter().any(|x| x.abs() > 1.) || !valid_command(&pilot.prior) {
             return Err("malformed pilot");
         }
+        #[cfg(feature = "packed")]
+        let pilot = {
+            let mut packed = pilot;
+            pack(&mut packed.input, INPUTS);
+            pack(&mut packed.recurrent, HIDDEN);
+            pack(&mut packed.readout, HIDDEN);
+            packed
+        };
         Ok(pilot)
     }
 

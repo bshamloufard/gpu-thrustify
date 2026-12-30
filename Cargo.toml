@@ -7,6 +7,10 @@ license = "MIT"
 [lib]
 crate-type = ["rlib", "cdylib"]
 
+[features]
+bench = []
+packed = []
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -14,3 +18,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 [[example]]
 name = "tiny"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "benchmark"
+required-features = ["bench"]

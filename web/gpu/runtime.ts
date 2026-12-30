@@ -1,4 +1,5 @@
 import { HZ, checkWeights } from "../flight/engine";
+import { stepCount, transpose } from "./fast";
 import {
   type GPUWorld,
   BodyWord,
@@ -54,10 +55,20 @@ export async function createGPU(
   }
 }
 
+interface Dispatch {
+  pipeline: GPUComputePipeline;
+  group: GPUBindGroup;
+  count: number;
+}
+
 interface Batch {
   bodies: GPUBuffer;
   pilots: GPUBuffer;
-  groups: Record<keyof Pipelines, GPUBindGroup>;
+  start: Dispatch;
+  decide: Dispatch;
+  advance: Dispatch;
+  fused?: { two: Dispatch; four: Dispatch };
+  draw: GPUBindGroup;
   count: number;
   phase: number;
   tick: number;
@@ -82,7 +93,7 @@ export class GPUCrowd {
     readonly software: boolean,
   ) {
     this.period = HZ / weights[0];
-    this.model = storage(device, new Float32Array(weights));
+    this.model = storage(device, pipelines.fused ? transpose(weights) : new Float32Array(weights));
     this.display = device.createBuffer({
       size: 8,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM,
@@ -109,6 +120,11 @@ export class GPUCrowd {
     const pilots = storage(device, packed.pilots);
     const body = { buffer: bodies };
     const pilot = { buffer: pilots };
+    const physics = (pipeline: GPUComputePipeline): Dispatch => ({
+      pipeline,
+      group: bind(device, pipeline, pilot, body),
+      count: Math.ceil(copies.length / 32),
+    });
     this.displayValues[1] = Number(tiles);
     this.batch?.bodies.destroy();
     this.batch?.pilots.destroy();
@@ -119,19 +135,25 @@ export class GPUCrowd {
       displayedTick: -1,
       bodies,
       pilots,
-      groups: {
-        start: bind(device, pipelines.start, pilot, body),
-        advance: bind(device, pipelines.advance, pilot, body),
-        decide: bind(device, pipelines.decide, pilot, { buffer: this.model }),
-        draw: bind(
-          device,
-          pipelines.draw,
-          body,
-          { buffer: this.display },
-          this.texture.createView(),
-          this.sampler,
-        ),
+      start: physics(pipelines.start),
+      decide: {
+        pipeline: pipelines.decide,
+        group: bind(device, pipelines.decide, pilot, { buffer: this.model }),
+        count: copies.length,
       },
+      advance: physics(pipelines.advance),
+      fused: pipelines.fused && {
+        two: physics(pipelines.fused[0]),
+        four: physics(pipelines.fused[1]),
+      },
+      draw: bind(
+        device,
+        pipelines.draw,
+        body,
+        { buffer: this.display },
+        this.texture.createView(),
+        this.sampler,
+      ),
     };
   }
 
@@ -141,21 +163,24 @@ export class GPUCrowd {
   }
 
   frame(steps: number, alpha: number, draw = true) {
-    const { device, pipelines, batch } = this;
+    const { device, batch, period } = this;
     if (!batch) return;
-    const { groups, count } = batch;
+    const { fused } = batch;
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass();
-    const dispatch = (key: "start" | "decide" | "advance") => {
-      pass.setPipeline(pipelines[key]);
-      pass.setBindGroup(0, groups[key]);
-      pass.dispatchWorkgroups(key === "decide" ? count : Math.ceil(count / 32));
+    const dispatch = ({ pipeline, group, count }: Dispatch) => {
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, group);
+      pass.dispatchWorkgroups(count);
     };
-    for (let i = 0; i < steps; i++) {
-      if (batch.tick === 0) dispatch("start");
-      if ((batch.phase + batch.tick) % this.period === 0) dispatch("decide");
-      dispatch("advance");
-      batch.tick++;
+    while (steps > 0) {
+      if (batch.tick === 0) dispatch(batch.start);
+      const phase = (batch.phase + batch.tick) % period;
+      if (phase === 0) dispatch(batch.decide);
+      const n = fused ? stepCount(steps, period - phase) : 1;
+      dispatch(fused && n === 4 ? fused.four : fused && n === 2 ? fused.two : batch.advance);
+      batch.tick += n;
+      steps -= n;
     }
     pass.end();
 
@@ -163,7 +188,7 @@ export class GPUCrowd {
     device.queue.submit([encoder.finish()]);
   }
 
-  private draw(encoder: GPUCommandEncoder, { count, groups }: Batch, alpha: number) {
+  private draw(encoder: GPUCommandEncoder, { count, draw }: Batch, alpha: number) {
     const { device, pipelines } = this;
     this.displayValues[0] = alpha;
     device.queue.writeBuffer(this.display, 0, this.displayValues);
@@ -178,7 +203,7 @@ export class GPUCrowd {
       ],
     });
     render.setPipeline(pipelines.draw);
-    render.setBindGroup(0, groups.draw);
+    render.setBindGroup(0, draw);
     render.draw(4, count);
     render.end();
   }

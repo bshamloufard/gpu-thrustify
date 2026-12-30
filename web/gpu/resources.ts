@@ -1,5 +1,9 @@
 import { asset } from "../flight/assets";
 import { PX } from "../flight/engine";
+import { fusedKernel, transposeShader } from "./fast";
+
+declare const THRUSTIFY_FAST: boolean;
+const fast = typeof THRUSTIFY_FAST !== "undefined" && THRUSTIFY_FAST;
 
 export function buttonSprite(scale: number) {
   const canvas = document.createElement("canvas");
@@ -36,25 +40,29 @@ export function buttonTexture(device: GPUDevice) {
   return texture;
 }
 
+export async function shaderSource(name: string) {
+  const response = await fetch(asset(name + ".wgsl"));
+  if (!response.ok) throw new Error("Failed to load " + name + ".wgsl");
+  return response.text();
+}
+
 export async function createPipelines(device: GPUDevice) {
-  const source = await Promise.all(
-    ["pilot", "world", "draw"].map(async (name) => {
-      const response = await fetch(asset(name + ".wgsl"));
-      if (!response.ok) throw new Error("Failed to load " + name + ".wgsl");
-      return response.text();
-    }),
-  );
+  const source = await Promise.all(["pilot", "world", "draw"].map(shaderSource));
+  if (fast) {
+    source[0] = transposeShader(source[0]);
+    source.push(fusedKernel);
+  }
   const module = device.createShaderModule({ code: source.join("\n") });
-  const compute = (entryPoint: string) =>
+  const compute = (entryPoint: string, constants: Record<string, number> = {}) =>
     device.createComputePipelineAsync({
       layout: "auto",
-      compute: { module, entryPoint },
+      compute: { module, entryPoint, constants },
     });
   const blend: GPUBlendComponent = {
     srcFactor: "one",
     dstFactor: "one-minus-src-alpha",
   };
-  const [decide, start, advance, draw] = await Promise.all([
+  const [decide, start, advance, draw, fused] = await Promise.all([
     compute("decide"),
     compute("start"),
     compute("advance"),
@@ -73,8 +81,11 @@ export async function createPipelines(device: GPUDevice) {
       },
       primitive: { topology: "triangle-strip" },
     }),
+    fast
+      ? Promise.all([compute("fused", { ticks: 2 }), compute("fused", { ticks: 4 })])
+      : undefined,
   ]);
-  return { decide, start, advance, draw };
+  return { decide, start, advance, draw, fused };
 }
 
 export type Pipelines = Awaited<ReturnType<typeof createPipelines>>;

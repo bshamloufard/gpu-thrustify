@@ -5,12 +5,17 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const checkout = existsSync(".git");
 const shaders = ["pilot.wgsl", "world.wgsl", "draw.wgsl"];
+const fast = process.env.THRUSTIFY_FAST === "1";
 
 async function buildSite() {
   const target = "wasm32-unknown-unknown";
-  execFileSync("cargo", ["build", "--locked", "--lib", "--release", "--target", target], {
-    stdio: "inherit",
-  });
+  const args = ["build", "--locked", "--lib", "--release", "--target", target];
+  const env = { ...process.env };
+  if (fast) {
+    args.push("--features", "packed");
+    env.RUSTFLAGS = ((env.RUSTFLAGS ?? "") + " -C target-feature=+simd128").trim();
+  }
+  execFileSync("cargo", args, { stdio: "inherit", env });
 
   const id = createHash("sha256")
     .update(readFileSync("models/pilot.bin"))
@@ -29,7 +34,7 @@ async function buildSite() {
     format: "esm",
     target: "es2022",
     bundle: true,
-    define: { MODEL_ID: JSON.stringify(id) },
+    define: { MODEL_ID: JSON.stringify(id), THRUSTIFY_FAST: JSON.stringify(fast) },
   });
   copyFileSync(`target/${target}/release/thrustify.wasm`, "dist/flight.wasm");
   copyFileSync("models/pilot.bin", "dist/pilot.bin");
