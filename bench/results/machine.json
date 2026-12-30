@@ -1,0 +1,50 @@
+{
+  "machine": "arm64",
+  "macOS": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+  "hardware": [
+    "Model Name: MacBook Pro",
+    "Model Identifier: MacBookPro18,1",
+    "Model Number: MK193LL/A",
+    "Chip: Apple M1 Pro",
+    "Total Number of Cores: 10 (8 Performance and 2 Efficiency)",
+    "Memory: 16 GB",
+    "Chipset Model: Apple M1 Pro",
+    "Total Number of Cores: 16",
+    "Metal Support: Metal 4",
+    "Resolution: 3456 x 2234 Retina"
+  ],
+  "power": "Now drawing from 'AC Power'",
+  "browsers": {
+    "chrome": "159.0.8154.113",
+    "safari": "27.2"
+  },
+  "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "node": "v24.3.0",
+  "seed": 4891,
+  "git": "4bdc460f48dd545609360da8be50797f49dbfe35",
+  "base": "4bdc460f48dd545609360da8be50797f49dbfe35",
+  "hashes": {
+    "draw.wgsl": "95d46be17e118d46c7ba8aee77f065b0f744893f3ba0dc3e17ecce5440b27ba0",
+    "packed.wasm": "70bcd6402a0c399c641e4eb654f3051b7705d77f8f8a11dbe32c5addf03ee5aa",
+    "runtime-stock.js": "967e7e40581ee0af8b5e8b9942f15e1445ab8574cc0b1d60acea205c4985b035",
+    "pilot.bin": "bb56a1a6ead39089f3a37a13e27734c1ee46f2fb86392e0f12ac72312675e163",
+    "opt.wasm": "7d3970ccc7a07205a5bf46b092ed37e581e906d135a95682442f7f1ad7c1643a",
+    "tiny.js": "25537cdc91d17afd7fef0b09c79187db2428b06030149f124be81df94bc6ce89",
+    "auto.wasm": "e12a9bb3bec492aad97e8437f865f28a224261528da39fa93b6e2196b9c244f4",
+    "live.wasm": "e9d220d3f8a9445b728c7d27896cf6cc691999e2eafa2ab71db9b3dbddabbebf",
+    "wasm.wasm": "aa20d6403f9e9c190304a299accd5887d30b2c319a4e01e4a5a2beaa9ba4ea2c",
+    "main.js": "01bd00ddf65769c636649e2ba346b69f248685b51af481858f60a1c81f373d0c",
+    "world.wgsl": "1182d06c894867d30575a4732378c77eb7308e060c6f1831216b638abf807b1d",
+    "verifier.js": "b84cb2b510c6e9f048729863c16d9194d20ba029fdb735d87f9d7597b3d5022c",
+    "bench.js": "c195095acc5fca1c45de7482a94202c1582ac5fda51ae71796da9325cf5b9e56",
+    "runtime-fast.js": "d1e650c9e59400b8639c8be18d5694b04e30cfd2730e2422d683c59cfd045da0",
+    "flight.wasm": "cc6f0a79f35ad2ca1882b55ae5c4af57431f4b47fabdc2cb2ce6a53c38aef433",
+    "live.js": "01bd00ddf65769c636649e2ba346b69f248685b51af481858f60a1c81f373d0c",
+    "pilot.wgsl": "1999e81b41d5132db5352a8fd47343517644b7ac6bb043f85f121dd3fef5f61a",
+    "simd.wasm": "98426357153a6ffcd3cbfc6b48259c18d1dfa693bff67b0d52802b0b356ac855"
+  },
+  "implementation": "5db82f8c4ae6b70303bde8e93dda5603844e37c9",
+  "dateUTC": "2026-12-30",
+  "note": "Measurements collected in stages during development, starting on base with local changes. See machine-*.json and the report. The program binaries for the workload matrix matched the followup run.",
+  "initialWasm": "28208a6c7a7db82ae946972720b8395415d08ef21585e2ff8b1b79ac4f77d8d8"
+}

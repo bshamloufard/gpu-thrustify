@@ -256,13 +256,35 @@ def table(data):
         parts += ["| " + " | ".join(row) + " |"]
     parts += [
         "",
+        "### Highest measured median callback rate",
+        "",
+        "Short traces can run slightly above the nominal rate due to timer jitter. Treat small differences as ties. See [the pacing data](frames.csv) for misses and tails.",
+        "",
+        "| Buttons | " + " | ".join(f"{b.capitalize()} {hz} Hz" for b, hz in groups) + " |",
+        "|---:|" + "---|" * len(groups),
+    ]
+    for n in NS:
+        row = [str(n)]
+        for b, hz in groups:
+            candidates = [
+                r for r in data["frames"] if (r["browser"], r["hz"], r["buttons"]) == (b, hz, n)
+            ]
+            best = max(candidates, key=lambda r: r["fps"]["p50"], default=None)
+            row.append(f"{best['fps']['p50']:.1f} {LABEL[best['backend']]}" if best else "—")
+        parts += ["| " + " | ".join(row) + " |"]
+    parts += [
+        "",
         "## Single button and jet failures\n",
         "| Browser | Interactive step ×4 | Scored 256, pilot only | Complete 256 verification |",
         "|---|---:|---:|---:|",
     ]
     for b in BROWSERS:
         a = [r for r in data["app"] if r["browser"] == b]
-        sw = [r for r in data["compute"] if r["browser"] == b and r["op"] == "sweep"]
+        sw = [
+            r
+            for r in data["compute"]
+            if r["stage"] == "core" and r["browser"] == b and r["op"] == "sweep"
+        ]
         if not a or not sw:
             continue
         step = min(a, key=lambda q: q["step4_us"]["p50"])
