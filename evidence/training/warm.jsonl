@@ -1,0 +1,7 @@
+{"seconds": 0.0027031179999994492, "config": {"out": "runs/warm", "seed": 17, "updates": 3000}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "9012ebc60239733cc47663c6465d29c591262c87"}
+{"seconds": 3.932727607000004, "updates": 500, "examples": 256000, "decisions": 768000, "loss": 6.88171911239624}
+{"seconds": 6.459753894000016, "updates": 1000, "examples": 512000, "decisions": 1536000, "loss": 4.154993534088135}
+{"seconds": 8.564365848000023, "updates": 1500, "examples": 768000, "decisions": 2304000, "loss": 5.486621379852295}
+{"seconds": 11.065415998000049, "updates": 2000, "examples": 1024000, "decisions": 3072000, "loss": 4.705541610717773}
+{"seconds": 13.719577123000022, "updates": 2500, "examples": 1280000, "decisions": 3840000, "loss": 2.7745938301086426}
+{"seconds": 16.100828617000047, "updates": 3000, "examples": 1536000, "decisions": 4608000, "loss": 3.6612038612365723}

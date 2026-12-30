@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Thrustify — I trained a neural network to center a div.</title>
+    <meta
+      name="description"
+      content="One button. Eight jets. A tiny neural network flying in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='10' width='30' height='12' rx='3'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main id="screen">
+      <canvas id="fleet"></canvas><canvas id="effects"></canvas>
+      <div id="body"><button type="button" id="power">Turn off AI</button></div>
+      <button id="tools" aria-controls="panel" aria-expanded="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M2 6h3m4 0h9M2 14h9m4 0h3" />
+          <circle cx="7" cy="6" r="2" />
+          <circle cx="13" cy="14" r="2" />
+        </svg>
+        Try to break it
+      </button>
+      <button id="reset" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3 4v5h5M3 9a7 7 0 1 1 1.4 5.7" />
+        </svg>
+        Reset
+      </button>
+      <aside id="panel" hidden aria-label="Flight controls">
+        <header class="panel-heading">
+          <h1>Flight controls</h1>
+          <button id="expand" aria-label="Expand panel" aria-expanded="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m5 12 5-5 5 5" />
+            </svg>
+          </button>
+          <button id="close" aria-label="Close controls">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="m5 5 10 10M5 15 15 5" />
+            </svg>
+          </button>
+        </header>
+        <div id="tabs" role="tablist" aria-label="Flight controls">
+          <button
+            role="tab"
+            id="play-tab"
+            aria-selected="true"
+            aria-controls="play"
+          >
+            Play
+          </button>
+          <button
+            role="tab"
+            id="race-tab"
+            aria-selected="false"
+            aria-controls="race"
+            tabindex="-1"
+          >
+            AI race
+          </button>
+          <button
+            role="tab"
+            id="inspect-tab"
+            aria-selected="false"
+            aria-controls="inspect"
+            tabindex="-1"
+          >
+            Live data
+          </button>
+        </div>
+        <div id="pages">
+          <section id="play" role="tabpanel" aria-labelledby="play-tab">
+            <p class="intro">
+              Flick the button to throw it. Pull back on empty space to fire a
+              ball. Can the AI get back to center?
+            </p>
+            <div class="play-actions">
+              <button
+                id="surprise"
+                title="Break one jet, add weight and throw the button"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="15" height="15" rx="4" />
+                  <path
+                    stroke-width="2.6"
+                    d="M6.4 6.4h.01M13.6 13.6h.01M10 10h.01M6.4 13.6h.01M13.6 6.4h.01"
+                  />
+                </svg>
+                Surprise me
+              </button>
+              <button id="restart">Reset</button>
+            </div>
+            <div class="setting">
+              <label for="gravity">Reverse gravity</label>
+              <button
+                id="gravity"
+                role="switch"
+                aria-label="Reverse gravity"
+                aria-checked="false"
+              >
+                <span></span>
+              </button>
+            </div>
+            <div class="setting weight">
+              <label for="weight">Extra weight</label>
+              <output id="payload" for="weight">0%</output>
+              <input
+                type="range"
+                id="weight"
+                min="0"
+                max="40"
+                value="0"
+                step="5"
+              />
+            </div>
+            <div class="setting jets">
+              <h2>Jets</h2>
+              <span id="healthy">8 of 8 working</span>
+              <p>
+                Tap an arrow to break a jet. Tap again to fix it.
+                <span id="placement" hidden
+                  >Drag the square to shift the weight.</span
+                >
+              </p>
+              <div id="rig">
+                <div class="fuselage">
+                  <span id="ai-state"></span>
+                  <div
+                    id="mount"
+                    hidden
+                    tabindex="0"
+                    role="group"
+                    aria-label="Weight position. Use arrow keys to move."
+                  >
+                    <i></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section
+            id="inspect"
+            role="tabpanel"
+            aria-labelledby="inspect-tab"
+            hidden
+          >
+            <div class="status-line">
+              <strong id="status"></strong>
+              <button id="pause">Pause</button>
+              <button id="step" hidden>Step</button>
+            </div>
+            <figure id="chart">
+              <figcaption>
+                Distance from center <strong id="error"></strong>
+              </figcaption>
+              <svg
+                id="plot"
+                viewBox="0 0 300 84"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Distance from center over the last five simulated seconds"
+              >
+                <defs>
+                  <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                    <stop stop-color="#e93218" stop-opacity=".16" />
+                    <stop offset="1" stop-color="#e93218" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 4H300M0 42H300M0 80H300"
+                  stroke="#dededb"
+                  stroke-dasharray="3 3"
+                />
+                <path id="area" fill="url(#fade)" />
+                <path
+                  id="line"
+                  fill="none"
+                  stroke="#df381f"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <circle id="now" r="3.5" fill="#e93218" />
+              </svg>
+              <div class="axis">
+                <span>5 s ago</span><span id="peak"></span><span>Now</span>
+              </div>
+            </figure>
+            <div class="metrics">
+              <div>Speed<strong id="speed"></strong></div>
+              <div>Tilt<strong id="tilt"></strong></div>
+              <div>Spin<strong id="spin"></strong></div>
+            </div>
+            <div class="thrust">
+              <h2>Jet power</h2>
+              <p id="power-note"></p>
+              <div id="bars"></div>
+            </div>
+            <details id="technical" class="more">
+              <summary>Model &amp; physics</summary>
+              <p>
+                The pilot uses motion and its last eight commands to control the
+                button. It has to infer gravity, weight and damage from what
+                happens next.
+              </p>
+              <dl id="specs">
+                <dt>Network</dt>
+                <dd>GRU · 32 units</dd>
+                <dt>Inputs → outputs</dt>
+                <dd>15 → 8</dd>
+                <dt>Pilot / physics</dt>
+                <dd>60 / 240 Hz</dd>
+                <dt>Local runtime</dt>
+                <dd id="backend">Wasm</dd>
+                <dt>Model ID</dt>
+                <dd id="model"></dd>
+                <dt>Time since release</dt>
+                <dd id="elapsed"></dd>
+              </dl>
+              <h3>Recurrent memory</h3>
+              <div id="memory"></div>
+              <div class="axis">
+                <span>−1</span><span>0</span><span>+1</span>
+              </div>
+              <p>
+                Each square represents one hidden value. Blue is negative, red
+                is positive. Deeper color means a larger magnitude.
+              </p>
+              <div class="file-actions">
+                <button id="trace">Save timings</button
+                ><a id="source" download>Source code</a>
+              </div>
+            </details>
+            <details class="more" id="recordings">
+              <summary>Replays &amp; jet failures</summary>
+              <p>
+                See how many ways you can break the jets and still get back to center.
+                Each replay uses your last flight.
+              </p>
+              <button id="sweep">Test all 256 jet combinations</button>
+              <p>Save your flight or open a file to test it again.</p>
+              <div class="file-actions">
+                <button id="save">Save file</button>
+                <label
+                  >Open file<input type="file" accept=".json" id="import"
+                /></label>
+                <button id="share">Copy link</button>
+              </div>
+            </details>
+          </section>
+          <section id="race" role="tabpanel" aria-labelledby="race-tab" hidden>
+            <h2 id="race-result" role="status"></h2>
+            <p>Tiny has ¼ of the memory. First to hold center for 1&nbsp;second wins.</p>
+            <div id="lanes">
+              <div class="lane" id="full">
+                <div class="scoreboard">
+                  <strong title="32 memory cells">Full AI</strong>
+                  <span></span>
+                  <b></b>
+                </div>
+                <canvas width="864" height="480" aria-label="Full AI flight"></canvas>
+              </div>
+              <div class="lane" id="tiny">
+                <div class="scoreboard">
+                  <strong title="8 memory cells">Tiny AI</strong>
+                  <span></span>
+                  <b></b>
+                </div>
+                <canvas width="864" height="480" aria-label="Tiny AI flight"></canvas>
+              </div>
+            </div>
+            <p id="throw-hint">Pull either button back. Release to launch both.</p>
+            <div class="race-actions">
+              <button id="new-throw">New throw</button>
+              <button id="replay-race">Slow replay</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+      <output id="notice" hidden aria-live="polite"></output>
+      <dialog id="review" aria-labelledby="reviewTitle">
+        <header>
+          <h2 id="reviewTitle">Which jets can it lose?</h2>
+          <button id="exit" aria-label="Close replays">×</button>
+        </header>
+        <p id="summary" role="status"></p>
+        <div id="legend">
+          <span data-result="0"><strong>0</strong>Unresolved</span>
+          <span data-result="1"><strong>0</strong>Recovered</span>
+          <span data-result="2"><strong>0</strong>Rescued</span>
+          <span data-result="3"><strong>0</strong>No lift</span>
+        </div>
+        <div class="comparison">
+          <div>
+            <p class="intro">
+              Pick a dot to replay a different set of broken jets. The square
+              marks your original flight.
+            </p>
+            <div class="matrix">
+              <div
+                id="grid"
+                role="group"
+                aria-label="Jet failures. Use arrow keys to explore."
+              ></div>
+              <canvas id="sweepView" width="768" height="768" hidden></canvas>
+            </div>
+            <div class="actions">
+              <button id="originalFlight">Original flight</button>
+              <button id="lossFlight" hidden>Show rescue</button>
+              <button id="watch" hidden>Watch all 256</button>
+            </div>
+            <p id="gpuNote" role="status"></p>
+          </div>
+          <div id="verdict">
+            <div class="selection">
+              <h3 id="outcome"></h3>
+              <span id="engines"></span>
+            </div>
+            <canvas
+              id="paths"
+              width="896"
+              height="504"
+              aria-label="Recorded flight and verified rescue"
+            ></canvas>
+            <div class="timeline">
+              <button id="playPath">Play</button>
+              <input
+                id="scrub"
+                type="range"
+                min="0"
+                max="1200"
+                value="0"
+                aria-label="Replay frame"
+              />
+              <span id="timecode"></span>
+            </div>
+            <p id="explanation" aria-live="polite"></p>
+            <details>
+              <summary>How are flights scored?</summary>
+              <p>
+                The pilot has five seconds to stay centered for one full second.
+                Error must stay within 1 px and 1°, with speed at most 2 px/s
+                and spin at most 2°/s. The verifier checks every 1/240 second
+                without wall support.
+              </p>
+              <p>
+                Rescued means the AI missed, but a backup pilot proved a legal recovery with the same jets.
+                No lift means the remaining jets cannot sustain a hold. Other
+                misses stay unresolved.
+              </p>
+              <p>
+                Every run starts with the same motion, load and pilot memory.
+                Each 1 in the mask disables a jet, numbered 1 to 8 from right to
+                left. Adjacent cells differ by one jet. These counts describe
+                only this flight.
+              </p>
+            </details>
+          </div>
+        </div>
+      </dialog>
+    </main>
+  </body>
+</html>

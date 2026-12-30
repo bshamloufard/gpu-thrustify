@@ -1,0 +1,7 @@
+{"seconds": 0.0023199549999617375, "config": {"model": "runs/landing/12.bin", "out": "runs/approach", "seed": 19, "lr": 0.0005, "updates": 720, "hz": 60, "broad": true, "wall": true, "approach": true}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "30b6d3bc0579acc01e71dfb08abb3a257a070e42"}
+{"seconds": 10.71689585799993, "update": 120, "loss": 1.7532950639724731, "decisions": 921600, "steps": 3686400, "error_px": 0.010996249504387379}
+{"seconds": 20.739594265999926, "update": 240, "loss": 1.7652044296264648, "decisions": 1843200, "steps": 7372800, "error_px": 0.011256161145865917}
+{"seconds": 32.56143427899997, "update": 360, "loss": 1.4180940389633179, "decisions": 2764800, "steps": 11059200, "error_px": 0.026864297688007355}
+{"seconds": 43.673810172, "update": 480, "loss": 1.3402729034423828, "decisions": 3686400, "steps": 14745600, "error_px": 0.014639748260378838}
+{"seconds": 54.40996636800003, "update": 600, "loss": 1.2208975553512573, "decisions": 4608000, "steps": 18432000, "error_px": 0.008358892984688282}
+{"seconds": 65.12537273099997, "update": 720, "loss": 1.5454204082489014, "decisions": 5529600, "steps": 22118400, "error_px": 0.009516214951872826}

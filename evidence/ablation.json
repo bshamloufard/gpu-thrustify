@@ -1,0 +1,3067 @@
+{
+  "purpose": "Short matched final checkpoints, development only. Independent of deployment selection.",
+  "hz": 60,
+  "initialization": "Zero hidden state and prior requests on every episode reset. All arms retain prior requests as input.",
+  "training": "480 Adam updates at 0.004 on nominal inverse dynamics. 144 Adam updates on differentiable free flight starting at 0.002 and dropping to 0.0003 after update 115. One CPU thread.",
+  "informed_features": "Gravity, mass, center-of-mass offset, inertia and eight health flags",
+  "comparison": "Gains and regressions are paired against GRU32 at the same seed. Descriptive Wilson 95% intervals apply to each family and seed. Settling times in seconds.",
+  "evaluation_seconds": 12.736327695,
+  "seeds": {
+    "41": {
+      "gru32": {
+        "parameters": 4968,
+        "sha256": "0e0d68a3f91ee67614b8750efb06366be04050cdcc0466ad36bc00d66045f2c6",
+        "trace_sha256": "ea1944252eec11718ebe6137483ce3e8dfa21aa0cdd8692e1567fa7ffde49966",
+        "peak_idle_px": 0.11560447,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0032322289998774067,
+            "config": {
+              "arm": "gru32",
+              "seed": 41,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 2.6444749589998082,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 9.146342277526855
+          },
+          {
+            "seconds": 5.631314468000028,
+            "stage": "flight",
+            "update": 48,
+            "loss": 5.5125837326049805,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 9.004043380999974,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.4252848625183105,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 11.694102952999856,
+            "stage": "flight",
+            "update": 144,
+            "loss": 2.0978472232818604,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 365,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 59,
+            "ci": [
+              82.98046255332167,
+              96.61688233055713
+            ],
+            "invalid": 0,
+            "timeouts": 5,
+            "timeout_rate": 0.078125,
+            "median": 2.629166666666667,
+            "p95": 4.054166666666666,
+            "means": {
+              "drift_px": 29.892400249609377,
+              "overshoot_px": 51.94185948875,
+              "chatter": 0.99096860390625,
+              "error_px": 29.88989699978125,
+              "angle_deg": 14.065955769734375,
+              "speed_px_s": 0.31758107020333015,
+              "spin_deg_s": 0.24877651639513815
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.33125,
+            "p95": 3.5875,
+            "means": {
+              "drift_px": 0.027195532375,
+              "overshoot_px": 48.82056077303125,
+              "chatter": 0.913193914375,
+              "error_px": 0.027193002578125,
+              "angle_deg": 0.03970954978125,
+              "speed_px_s": 4.30067126453125e-06,
+              "spin_deg_s": 5.3238183703125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.3729166666666668,
+            "p95": 1.4041666666666666,
+            "means": {
+              "drift_px": 0.054665512640625,
+              "overshoot_px": 0.4004489319375,
+              "chatter": 0.30123346203125,
+              "error_px": 0.054665385921875,
+              "angle_deg": 0.1105972898125,
+              "speed_px_s": 3.62309128046875e-06,
+              "spin_deg_s": 4.7175246426875e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.3958333333333333,
+            "p95": 1.8041666666666667,
+            "means": {
+              "drift_px": 0.293686419015625,
+              "overshoot_px": 0.07849045659375,
+              "chatter": 0.156114902375,
+              "error_px": 0.293682431515625,
+              "angle_deg": 0.0695586658140625,
+              "speed_px_s": 0.00013091757889296875,
+              "spin_deg_s": 0.00017122386958375
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.1208333333333333,
+            "p95": 1.3041666666666667,
+            "means": {
+              "drift_px": 0.037072438425,
+              "overshoot_px": 0.025302079815625,
+              "chatter": 0.02953769084375,
+              "error_px": 0.037072388040625,
+              "angle_deg": 0.03277819199375,
+              "speed_px_s": 1.7610815928125e-05,
+              "spin_deg_s": 4.031428872584375e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 50,
+            "ci": [
+              66.56721594362565,
+              86.49768064562686
+            ],
+            "invalid": 0,
+            "timeouts": 14,
+            "timeout_rate": 0.21875,
+            "median": 3.1833333333333336,
+            "p95": 4.8375,
+            "means": {
+              "drift_px": 60.211461743671876,
+              "overshoot_px": 98.62437008375,
+              "chatter": 0.8277270987500001,
+              "error_px": 49.63369025770312,
+              "angle_deg": 14.34850926464453,
+              "speed_px_s": 8.864496493624188,
+              "spin_deg_s": 0.9673727232624736
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 96,
+            "ci": [
+              90.16292850152787,
+              98.43366961172445
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.04,
+            "median": 1.7583333333333333,
+            "p95": 3.220833333333333,
+            "means": {
+              "drift_px": 0.32261880363,
+              "overshoot_px": 5.0531329821,
+              "chatter": 0.45091109185,
+              "error_px": 0.32237550514,
+              "angle_deg": 0.14689019267824,
+              "speed_px_s": 0.029477079501841,
+              "spin_deg_s": 0.0031376903396316
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.0479166666666666,
+            "p95": 2.6041666666666665,
+            "means": {
+              "drift_px": 0.045508042266666666,
+              "overshoot_px": 8.865303824666666,
+              "chatter": 0.6332969703333333,
+              "error_px": 0.045507912266666666,
+              "angle_deg": 0.0869680307,
+              "speed_px_s": 3.6971050966666666e-06,
+              "spin_deg_s": 5.077504967666667e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "feedforward": {
+        "parameters": 4968,
+        "sha256": "c694c83908dd4e8282d2383a3780bae670e83fce5073529a9c9866062aa3db81",
+        "trace_sha256": "dda91f28b04d0dcd9b659d2dd21215f03017fc48a3be6cbdfcde08365739cf66",
+        "peak_idle_px": 0.058120944,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.002376324999886492,
+            "config": {
+              "arm": "feedforward",
+              "seed": 41,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.765196584999785,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 6.283788204193115
+          },
+          {
+            "seconds": 5.38810221499989,
+            "stage": "flight",
+            "update": 48,
+            "loss": 4.408206462860107,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 8.363616555999897,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.6669881343841553,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 11.348038780999786,
+            "stage": "flight",
+            "update": 144,
+            "loss": 2.5968945026397705,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 336,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 59,
+            "ci": [
+              82.98046255332167,
+              96.61688233055713
+            ],
+            "invalid": 0,
+            "timeouts": 5,
+            "timeout_rate": 0.078125,
+            "median": 2.5875,
+            "p95": 4.045833333333333,
+            "means": {
+              "drift_px": 37.3088860260625,
+              "overshoot_px": 63.11415625,
+              "chatter": 0.9943839814062501,
+              "error_px": 37.3053123626875,
+              "angle_deg": 13.997163976171874,
+              "speed_px_s": 0.7440719908206067,
+              "spin_deg_s": 0.5787029755487989
+            },
+            "gains": 2,
+            "regressions": 2
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.3875,
+            "p95": 3.5,
+            "means": {
+              "drift_px": 0.05541479778125,
+              "overshoot_px": 45.23212353171875,
+              "chatter": 0.98856207359375,
+              "error_px": 0.055411237109375,
+              "angle_deg": 0.032005147328125,
+              "speed_px_s": 7.6464846015625e-06,
+              "spin_deg_s": 1.0193205581125e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.68125,
+            "p95": 2.0541666666666667,
+            "means": {
+              "drift_px": 0.14794056654687499,
+              "overshoot_px": 0.203155790609375,
+              "chatter": 0.6770267209375,
+              "error_px": 0.14785646103125,
+              "angle_deg": 0.038392357265625,
+              "speed_px_s": 0.001348042164315625,
+              "spin_deg_s": 0.0023441165766296874
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 52,
+            "ci": [
+              70.02563933674388,
+              88.9353568735367
+            ],
+            "invalid": 0,
+            "timeouts": 12,
+            "timeout_rate": 0.1875,
+            "median": 1.33125,
+            "p95": 2.3875,
+            "means": {
+              "drift_px": 0.3404300970625,
+              "overshoot_px": 0.0106793087125,
+              "chatter": 0.917236048671875,
+              "error_px": 0.3357807679375,
+              "angle_deg": 0.261941266140625,
+              "speed_px_s": 0.28028688766404686,
+              "spin_deg_s": 0.8882796048714876
+            },
+            "gains": 0,
+            "regressions": 12
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.025,
+            "p95": 1.3375,
+            "means": {
+              "drift_px": 0.08467337078124999,
+              "overshoot_px": 0.0,
+              "chatter": 0.117889661203125,
+              "error_px": 0.084412827046875,
+              "angle_deg": 0.038117147584375,
+              "speed_px_s": 0.009470631985224374,
+              "spin_deg_s": 0.013512381433289844
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 33,
+            "ci": [
+              39.58160138876425,
+              63.36644842174978
+            ],
+            "invalid": 0,
+            "timeouts": 31,
+            "timeout_rate": 0.484375,
+            "median": 3.15,
+            "p95": 4.725,
+            "means": {
+              "drift_px": 109.47282009835938,
+              "overshoot_px": 121.4833476958625,
+              "chatter": 1.31854807303125,
+              "error_px": 107.36517123421875,
+              "angle_deg": 28.248693347375,
+              "speed_px_s": 5.387318054787023,
+              "spin_deg_s": 1.5825369563669225
+            },
+            "gains": 1,
+            "regressions": 18
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 78,
+            "ci": [
+              68.92964640723262,
+              84.99871766170358
+            ],
+            "invalid": 0,
+            "timeouts": 22,
+            "timeout_rate": 0.22,
+            "median": 1.6916666666666667,
+            "p95": 2.8333333333333335,
+            "means": {
+              "drift_px": 0.34408793466,
+              "overshoot_px": 4.279821881,
+              "chatter": 0.9985529872,
+              "error_px": 0.33830171412,
+              "angle_deg": 0.3187521835194,
+              "speed_px_s": 0.4947822869546018,
+              "spin_deg_s": 0.6625404981323488
+            },
+            "gains": 0,
+            "regressions": 18
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.2875,
+            "p95": 3.120833333333333,
+            "means": {
+              "drift_px": 0.11724459706666666,
+              "overshoot_px": 11.306967843333334,
+              "chatter": 1.0566212826666668,
+              "error_px": 0.11706595996666666,
+              "angle_deg": 0.036233377500000004,
+              "speed_px_s": 0.003429507629125,
+              "spin_deg_s": 0.006260002316826667
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "informed": {
+        "parameters": 6216,
+        "sha256": "904d53324a5435cc6b8f0b0935215eb55e6f3a06149c58f4e48ea958256a33f7",
+        "trace_sha256": "8ab428ab4617e5f1bac5c06ebaf2bc8678677c03b642b6bc076aa02f8b670dda",
+        "peak_idle_px": 0.11119172,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0023600399999850197,
+            "config": {
+              "arm": "informed",
+              "seed": 41,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.7130722349997995,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 9.13039779663086
+          },
+          {
+            "seconds": 5.014156259999936,
+            "stage": "flight",
+            "update": 48,
+            "loss": 5.160205841064453,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 8.610789705999878,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.937445878982544,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 12.616023098999904,
+            "stage": "flight",
+            "update": 144,
+            "loss": 2.98529314994812,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 324,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 59,
+            "ci": [
+              82.98046255332167,
+              96.61688233055713
+            ],
+            "invalid": 0,
+            "timeouts": 5,
+            "timeout_rate": 0.078125,
+            "median": 2.6958333333333333,
+            "p95": 4.3875,
+            "means": {
+              "drift_px": 17.1009033420625,
+              "overshoot_px": 72.1326674583125,
+              "chatter": 0.830029283125,
+              "error_px": 6.2346921701874995,
+              "angle_deg": 2.872053666734375,
+              "speed_px_s": 9.133772982721164,
+              "spin_deg_s": 0.3193176874182729
+            },
+            "gains": 1,
+            "regressions": 1
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.433333333333333,
+            "p95": 3.9375,
+            "means": {
+              "drift_px": 0.053779177421875,
+              "overshoot_px": 48.995650150125,
+              "chatter": 0.813077828125,
+              "error_px": 0.053771760109375,
+              "angle_deg": 0.0748848793125,
+              "speed_px_s": 4.04757375609375e-06,
+              "spin_deg_s": 5.586084509015625e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.3958333333333333,
+            "p95": 1.4041666666666666,
+            "means": {
+              "drift_px": 0.149022803578125,
+              "overshoot_px": 0.66749070984375,
+              "chatter": 0.20708235171875,
+              "error_px": 0.149022610484375,
+              "angle_deg": 0.23970766659375,
+              "speed_px_s": 3.92458597e-06,
+              "spin_deg_s": 5.5601974934375e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 44,
+            "ci": [
+              56.6076641982406,
+              78.76893352792774
+            ],
+            "invalid": 0,
+            "timeouts": 20,
+            "timeout_rate": 0.3125,
+            "median": 1.46875,
+            "p95": 2.45,
+            "means": {
+              "drift_px": 0.736599435703125,
+              "overshoot_px": 0.180943572984375,
+              "chatter": 0.157924826453125,
+              "error_px": 0.736575602359375,
+              "angle_deg": 1.0863052587343751,
+              "speed_px_s": 0.00038481526559140623,
+              "spin_deg_s": 0.00017365388743828124
+            },
+            "gains": 0,
+            "regressions": 20
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.1354166666666665,
+            "p95": 1.3416666666666666,
+            "means": {
+              "drift_px": 0.154213555828125,
+              "overshoot_px": 0.018451080769375,
+              "chatter": 0.03035846660625,
+              "error_px": 0.154213455953125,
+              "angle_deg": 0.158440836390625,
+              "speed_px_s": 2.01333898265625e-05,
+              "spin_deg_s": 4.123592938028125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 29,
+            "ci": [
+              33.72944769635037,
+              57.42640287210753
+            ],
+            "invalid": 0,
+            "timeouts": 35,
+            "timeout_rate": 0.546875,
+            "median": 3.120833333333333,
+            "p95": 4.795833333333333,
+            "means": {
+              "drift_px": 95.35706643945312,
+              "overshoot_px": 154.5641536856875,
+              "chatter": 0.759903144125,
+              "error_px": 81.13206644285937,
+              "angle_deg": 18.241765609625,
+              "speed_px_s": 35.86438719258654,
+              "spin_deg_s": 12.815367687771552
+            },
+            "gains": 2,
+            "regressions": 23
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 91,
+            "ci": [
+              83.773787077811,
+              95.19274602313129
+            ],
+            "invalid": 0,
+            "timeouts": 9,
+            "timeout_rate": 0.09,
+            "median": 1.8333333333333333,
+            "p95": 3.075,
+            "means": {
+              "drift_px": 0.451959606214,
+              "overshoot_px": 3.78161213793,
+              "chatter": 0.37229627706,
+              "error_px": 0.44883948218999997,
+              "angle_deg": 0.320084960789,
+              "speed_px_s": 0.037993007033769996,
+              "spin_deg_s": 0.2816170215674303
+            },
+            "gains": 2,
+            "regressions": 7
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.083333333333333,
+            "p95": 2.8208333333333333,
+            "means": {
+              "drift_px": 0.11727250276666668,
+              "overshoot_px": 16.741743070000002,
+              "chatter": 0.5587884023333334,
+              "error_px": 0.11727230706666666,
+              "angle_deg": 0.1847669193,
+              "speed_px_s": 4.345265236666667e-06,
+              "spin_deg_s": 4.363002093333333e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "gru8": {
+        "parameters": 672,
+        "sha256": "c33a5c2dbd56da760fc8626de956316c5711baac6f5f22dd749e2abf15871c83",
+        "trace_sha256": "6489fd72f815a7efecb9b1e3086253c2c80a7b9db3eecabf81091172f7f8029d",
+        "peak_idle_px": 0.08706754,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.005650363000086145,
+            "config": {
+              "arm": "gru8",
+              "seed": 41,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.8327015270001539,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 14.746709823608398
+          },
+          {
+            "seconds": 5.760833911999953,
+            "stage": "flight",
+            "update": 48,
+            "loss": 7.146927833557129,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 8.895313845000146,
+            "stage": "flight",
+            "update": 96,
+            "loss": 5.569380283355713,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 11.902682165999977,
+            "stage": "flight",
+            "update": 144,
+            "loss": 4.325998783111572,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 232,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 60,
+            "ci": [
+              85.00251481698191,
+              97.54287987741093
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.0625,
+            "median": 3.4916666666666667,
+            "p95": 4.620833333333334,
+            "means": {
+              "drift_px": 9.401946952109375,
+              "overshoot_px": 106.532400084375,
+              "chatter": 0.96420192625,
+              "error_px": 7.037325683828125,
+              "angle_deg": 2.2791758463996876,
+              "speed_px_s": 1.3324059763823985,
+              "spin_deg_s": 0.63898818189225
+            },
+            "gains": 4,
+            "regressions": 3
+          },
+          "resize": {
+            "n": 64,
+            "wins": 60,
+            "ci": [
+              85.00251481698191,
+              97.54287987741093
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.0625,
+            "median": 3.2354166666666666,
+            "p95": 4.404166666666667,
+            "means": {
+              "drift_px": 0.047100723125,
+              "overshoot_px": 103.51258702707813,
+              "chatter": 0.8226956259375,
+              "error_px": 0.046067611796875,
+              "angle_deg": 0.012204428496875,
+              "speed_px_s": 0.0017947419259521876,
+              "spin_deg_s": 0.01681847042875
+            },
+            "gains": 0,
+            "regressions": 4
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 32,
+            "ci": [
+              38.10209465541197,
+              61.89790534458803
+            ],
+            "invalid": 0,
+            "timeouts": 32,
+            "timeout_rate": 0.5,
+            "median": 1.8208333333333333,
+            "p95": 1.9666666666666666,
+            "means": {
+              "drift_px": 0.566108690578125,
+              "overshoot_px": 0.82310273759375,
+              "chatter": 0.1743806484375,
+              "error_px": 0.5661084958125,
+              "angle_deg": 0.2428219350859375,
+              "speed_px_s": 2.24234816953125e-06,
+              "spin_deg_s": 1.2652241936281249e-05
+            },
+            "gains": 0,
+            "regressions": 32
+          },
+          "jet": {
+            "n": 64,
+            "wins": 8,
+            "ci": [
+              6.472242630161115,
+              22.77456191750217
+            ],
+            "invalid": 0,
+            "timeouts": 56,
+            "timeout_rate": 0.875,
+            "median": 1.34375,
+            "p95": 1.4125,
+            "means": {
+              "drift_px": 1.7176928178125,
+              "overshoot_px": 0.13529488478124999,
+              "chatter": 0.105537711203125,
+              "error_px": 1.7176376728125,
+              "angle_deg": 1.83273191796875,
+              "speed_px_s": 0.00021736323816546875,
+              "spin_deg_s": 0.0009838859253016874
+            },
+            "gains": 0,
+            "regressions": 56
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.2479166666666668,
+            "p95": 1.4333333333333333,
+            "means": {
+              "drift_px": 0.161388974328125,
+              "overshoot_px": 0.0,
+              "chatter": 0.038623642796875,
+              "error_px": 0.16138810759375,
+              "angle_deg": 0.0942395553125,
+              "speed_px_s": 2.0968327778125e-05,
+              "spin_deg_s": 1.44094916334375e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 8,
+            "ci": [
+              6.472242630161115,
+              22.77456191750217
+            ],
+            "invalid": 0,
+            "timeouts": 56,
+            "timeout_rate": 0.875,
+            "median": 4.247916666666667,
+            "p95": 4.6125,
+            "means": {
+              "drift_px": 99.098018290875,
+              "overshoot_px": 196.080659725,
+              "chatter": 0.8615720127187501,
+              "error_px": 58.55309238296875,
+              "angle_deg": 14.253643555,
+              "speed_px_s": 50.738314820390116,
+              "spin_deg_s": 5.4882722503768075
+            },
+            "gains": 0,
+            "regressions": 42
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 15,
+            "ci": [
+              9.305985248417558,
+              23.28355966541218
+            ],
+            "invalid": 0,
+            "timeouts": 85,
+            "timeout_rate": 0.85,
+            "median": 1.95,
+            "p95": 2.870833333333333,
+            "means": {
+              "drift_px": 1.83698984304,
+              "overshoot_px": 12.6848805296,
+              "chatter": 0.5321194375,
+              "error_px": 1.66017138425,
+              "angle_deg": 1.19552832281,
+              "speed_px_s": 0.673666271772331,
+              "spin_deg_s": 2.716889712484083
+            },
+            "gains": 0,
+            "regressions": 81
+          },
+          "opening": {
+            "n": 30,
+            "wins": 20,
+            "ci": [
+              48.78005150467803,
+              80.76950200327357
+            ],
+            "invalid": 0,
+            "timeouts": 10,
+            "timeout_rate": 0.3333333333333333,
+            "median": 2.2416666666666667,
+            "p95": 3.975,
+            "means": {
+              "drift_px": 0.3927931875333333,
+              "overshoot_px": 35.89933541333333,
+              "chatter": 0.747353281,
+              "error_px": 0.39275790683333334,
+              "angle_deg": 0.16590346136666667,
+              "speed_px_s": 0.00015381706864166667,
+              "spin_deg_s": 0.0010807755655416666
+            },
+            "gains": 0,
+            "regressions": 10
+          }
+        }
+      }
+    },
+    "43": {
+      "gru32": {
+        "parameters": 4968,
+        "sha256": "f7b06aa434d15d638fd02b4bd75e0116b0106c5e0a35a2d80d3e93be16886277",
+        "trace_sha256": "d73fd21f42c483dc8ea681893327de3883cd4aa4a44333abd992cc7d26914159",
+        "peak_idle_px": 0.15562007,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.006283267000071646,
+            "config": {
+              "arm": "gru32",
+              "seed": 43,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 2.8331986929999857,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 11.306012153625488
+          },
+          {
+            "seconds": 6.807123692999994,
+            "stage": "flight",
+            "update": 48,
+            "loss": 4.609495639801025,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 10.225279119000106,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.9241318702697754,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 13.20408952799994,
+            "stage": "flight",
+            "update": 144,
+            "loss": 3.1037395000457764,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 343,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 59,
+            "ci": [
+              82.98046255332167,
+              96.61688233055713
+            ],
+            "invalid": 0,
+            "timeouts": 5,
+            "timeout_rate": 0.078125,
+            "median": 2.870833333333333,
+            "p95": 4.604166666666667,
+            "means": {
+              "drift_px": 24.755028937015624,
+              "overshoot_px": 93.09655111751563,
+              "chatter": 1.1066990040625,
+              "error_px": 20.68844974284375,
+              "angle_deg": 8.460167253640625,
+              "speed_px_s": 2.39797413547605,
+              "spin_deg_s": 0.036251298082652685
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.6520833333333336,
+            "p95": 4.045833333333333,
+            "means": {
+              "drift_px": 0.0113656928359375,
+              "overshoot_px": 75.19639709557812,
+              "chatter": 1.074137325,
+              "error_px": 0.0112951341953125,
+              "angle_deg": 0.047581594015625,
+              "speed_px_s": 6.27969385609375e-05,
+              "spin_deg_s": 2.7213661678125e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.4375,
+            "p95": 1.4875,
+            "means": {
+              "drift_px": 0.0287155194453125,
+              "overshoot_px": 0.251744380328125,
+              "chatter": 0.34765925515625,
+              "error_px": 0.0287153320703125,
+              "angle_deg": 0.0237916960374875,
+              "speed_px_s": 5.91885982734375e-06,
+              "spin_deg_s": 9.789727408359376e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 60,
+            "ci": [
+              85.00251481698191,
+              97.54287987741093
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.0625,
+            "median": 1.4229166666666666,
+            "p95": 1.8,
+            "means": {
+              "drift_px": 0.453518426125,
+              "overshoot_px": 0.180949414578125,
+              "chatter": 0.145646778140625,
+              "error_px": 0.4535153030625,
+              "angle_deg": 0.150735933609375,
+              "speed_px_s": 7.967042036640625e-05,
+              "spin_deg_s": 9.516955917703125e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.1541666666666666,
+            "p95": 1.3375,
+            "means": {
+              "drift_px": 0.025974274515625,
+              "overshoot_px": 0.018161406094203126,
+              "chatter": 0.039007404796875,
+              "error_px": 0.025974194828125,
+              "angle_deg": 0.0440017410953125,
+              "speed_px_s": 1.70343440765625e-05,
+              "spin_deg_s": 6.18006200515625e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 32,
+            "ci": [
+              38.10209465541197,
+              61.89790534458803
+            ],
+            "invalid": 0,
+            "timeouts": 32,
+            "timeout_rate": 0.5,
+            "median": 3.2645833333333334,
+            "p95": 4.929166666666666,
+            "means": {
+              "drift_px": 134.13952585353124,
+              "overshoot_px": 164.48216008125,
+              "chatter": 0.9030591325625,
+              "error_px": 119.2625151625625,
+              "angle_deg": 28.43680138935625,
+              "speed_px_s": 21.75195161887515,
+              "spin_deg_s": 6.349350505458855
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 98,
+            "ci": [
+              92.99882086824252,
+              99.44980324993384
+            ],
+            "invalid": 0,
+            "timeouts": 2,
+            "timeout_rate": 0.02,
+            "median": 1.8479166666666667,
+            "p95": 3.0416666666666665,
+            "means": {
+              "drift_px": 0.4571356511,
+              "overshoot_px": 7.07453250972,
+              "chatter": 0.47735183369,
+              "error_px": 0.45684309633,
+              "angle_deg": 0.155437200399,
+              "speed_px_s": 0.00442960027676,
+              "spin_deg_s": 0.003999624097289332
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.1958333333333333,
+            "p95": 2.9583333333333335,
+            "means": {
+              "drift_px": 0.022909551433333335,
+              "overshoot_px": 16.761863195533333,
+              "chatter": 0.8399711713333333,
+              "error_px": 0.0229088452,
+              "angle_deg": 0.031721709417933334,
+              "speed_px_s": 6.09502282e-06,
+              "spin_deg_s": 1.1951886023333333e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "feedforward": {
+        "parameters": 4968,
+        "sha256": "bab938ab1e87c247bcaff27822b8129e25f09bd357b6bd837c6948901a1d306d",
+        "trace_sha256": "3e7108d8ebbb4dcb4990ff78e11d6309a0d33730a15a3d7aca8cf022853d8107",
+        "peak_idle_px": 0.03921385,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0023295250000501255,
+            "config": {
+              "arm": "feedforward",
+              "seed": 43,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 2.00870762999989,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 7.956884860992432
+          },
+          {
+            "seconds": 8.275199886999872,
+            "stage": "flight",
+            "update": 48,
+            "loss": 3.6657094955444336,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 11.309324882000055,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.281106948852539,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 14.053067573999897,
+            "stage": "flight",
+            "update": 144,
+            "loss": 2.59018611907959,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 343,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 57,
+            "ci": [
+              79.10135857782372,
+              94.59988668502699
+            ],
+            "invalid": 0,
+            "timeouts": 7,
+            "timeout_rate": 0.109375,
+            "median": 2.620833333333333,
+            "p95": 3.7916666666666665,
+            "means": {
+              "drift_px": 43.90187994998438,
+              "overshoot_px": 65.17121099314062,
+              "chatter": 1.0428834290625,
+              "error_px": 43.89949016990625,
+              "angle_deg": 16.818771590726563,
+              "speed_px_s": 0.004380584409865625,
+              "spin_deg_s": 0.006600778874295312
+            },
+            "gains": 1,
+            "regressions": 3
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.4333333333333336,
+            "p95": 3.6458333333333335,
+            "means": {
+              "drift_px": 0.032931189765625,
+              "overshoot_px": 50.04634242856875,
+              "chatter": 1.0464198928125,
+              "error_px": 0.032922342234375,
+              "angle_deg": 0.0081390782578125,
+              "speed_px_s": 0.0001033089960375,
+              "spin_deg_s": 0.00013669615010625
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.5625,
+            "p95": 1.6375,
+            "means": {
+              "drift_px": 0.12679667559375,
+              "overshoot_px": 0.174962163890625,
+              "chatter": 0.58931218609375,
+              "error_px": 0.12679541365625,
+              "angle_deg": 0.0061422999515625,
+              "speed_px_s": 2.079054244015625e-05,
+              "spin_deg_s": 3.228339603125e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 57,
+            "ci": [
+              79.10135857782372,
+              94.59988668502699
+            ],
+            "invalid": 0,
+            "timeouts": 7,
+            "timeout_rate": 0.109375,
+            "median": 1.2166666666666666,
+            "p95": 4.8,
+            "means": {
+              "drift_px": 0.2933172875625,
+              "overshoot_px": 0.009962361696875,
+              "chatter": 0.986913044953125,
+              "error_px": 0.28838540490625,
+              "angle_deg": 0.205343115865625,
+              "speed_px_s": 0.5622618997081024,
+              "spin_deg_s": 0.714344665461889
+            },
+            "gains": 4,
+            "regressions": 7
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.0770833333333334,
+            "p95": 1.225,
+            "means": {
+              "drift_px": 0.057473203109375,
+              "overshoot_px": 0.0,
+              "chatter": 0.09466758925,
+              "error_px": 0.057466436078125,
+              "angle_deg": 0.012075111609375,
+              "speed_px_s": 0.000251103156821875,
+              "spin_deg_s": 0.00045711075595828126
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 37,
+            "ci": [
+              45.6100314458659,
+              69.13021760670425
+            ],
+            "invalid": 0,
+            "timeouts": 27,
+            "timeout_rate": 0.421875,
+            "median": 3.466666666666667,
+            "p95": 4.9125,
+            "means": {
+              "drift_px": 102.6704169573125,
+              "overshoot_px": 125.22802402625,
+              "chatter": 1.14493036953125,
+              "error_px": 97.7964662664375,
+              "angle_deg": 24.33484396469375,
+              "speed_px_s": 11.971125392899758,
+              "spin_deg_s": 2.1044471844342394
+            },
+            "gains": 11,
+            "regressions": 6
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 85,
+            "ci": [
+              76.71644033458782,
+              90.69401475158244
+            ],
+            "invalid": 0,
+            "timeouts": 15,
+            "timeout_rate": 0.15,
+            "median": 1.5958333333333334,
+            "p95": 2.4166666666666665,
+            "means": {
+              "drift_px": 0.27273906388,
+              "overshoot_px": 4.085922666495,
+              "chatter": 0.70442788404,
+              "error_px": 0.2703294265,
+              "angle_deg": 0.222249081418,
+              "speed_px_s": 0.148716573643951,
+              "spin_deg_s": 0.3677037232698132
+            },
+            "gains": 0,
+            "regressions": 13
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.1875,
+            "p95": 2.9375,
+            "means": {
+              "drift_px": 0.09551895183333334,
+              "overshoot_px": 9.61875009,
+              "chatter": 0.9155130613333333,
+              "error_px": 0.09550426966666667,
+              "angle_deg": 0.00680827272,
+              "speed_px_s": 0.00027963925645666665,
+              "spin_deg_s": 0.0003650261894233333
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "informed": {
+        "parameters": 6216,
+        "sha256": "c682ccb74f5c9a46c5bbe07d96f57b2e8ad1340e4632c040a732a998a0058bed",
+        "trace_sha256": "79c2c529989ace2b5bd467277f597154950ae3bafe3b7a15848eb653666e5d9b",
+        "peak_idle_px": 0.10005396,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0035067720000370173,
+            "config": {
+              "arm": "informed",
+              "seed": 43,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 2.0165820509998866,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 12.02835464477539
+          },
+          {
+            "seconds": 5.132388241999934,
+            "stage": "flight",
+            "update": 48,
+            "loss": 5.464907169342041,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 8.842551689999937,
+            "stage": "flight",
+            "update": 96,
+            "loss": 4.274465084075928,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 12.419945159000008,
+            "stage": "flight",
+            "update": 144,
+            "loss": 3.212049722671509,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 308,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 60,
+            "ci": [
+              85.00251481698191,
+              97.54287987741093
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.0625,
+            "median": 2.760416666666667,
+            "p95": 4.408333333333333,
+            "means": {
+              "drift_px": 22.236783733781248,
+              "overshoot_px": 79.1563206671875,
+              "chatter": 0.84893228796875,
+              "error_px": 20.08225888459375,
+              "angle_deg": 5.623461939890625,
+              "speed_px_s": 0.009675584642366094,
+              "spin_deg_s": 0.03634828985736297
+            },
+            "gains": 3,
+            "regressions": 2
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.6333333333333337,
+            "p95": 3.783333333333333,
+            "means": {
+              "drift_px": 0.021959880859375,
+              "overshoot_px": 62.43169469898437,
+              "chatter": 0.7981248493750001,
+              "error_px": 0.02195708459375,
+              "angle_deg": 0.06283815796875,
+              "speed_px_s": 2.8095503184375e-06,
+              "spin_deg_s": 8.45712739734375e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.4541666666666666,
+            "p95": 1.4708333333333334,
+            "means": {
+              "drift_px": 0.134051881578125,
+              "overshoot_px": 0.095672306265625,
+              "chatter": 0.166642047046875,
+              "error_px": 0.134051726875,
+              "angle_deg": 0.326614477015625,
+              "speed_px_s": 3.99923086875e-06,
+              "spin_deg_s": 7.74204649125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 36,
+            "ci": [
+              44.08620886376708,
+              67.70599037828903
+            ],
+            "invalid": 0,
+            "timeouts": 28,
+            "timeout_rate": 0.4375,
+            "median": 1.40625,
+            "p95": 2.495833333333333,
+            "means": {
+              "drift_px": 0.814323362953125,
+              "overshoot_px": 0.52823153384375,
+              "chatter": 0.1416946846875,
+              "error_px": 0.81431944453125,
+              "angle_deg": 0.558993816,
+              "speed_px_s": 5.234754349125e-05,
+              "spin_deg_s": 0.0001273518860959375
+            },
+            "gains": 0,
+            "regressions": 24
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.1333333333333333,
+            "p95": 1.2083333333333333,
+            "means": {
+              "drift_px": 0.179493897640625,
+              "overshoot_px": 0.015679511176875,
+              "chatter": 0.022840661609375,
+              "error_px": 0.17949377425,
+              "angle_deg": 0.061470253475,
+              "speed_px_s": 1.961682381015625e-05,
+              "spin_deg_s": 6.28379398328125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 20,
+            "ci": [
+              21.231066472072246,
+              43.39233580175939
+            ],
+            "invalid": 0,
+            "timeouts": 44,
+            "timeout_rate": 0.6875,
+            "median": 2.872916666666667,
+            "p95": 4.358333333333333,
+            "means": {
+              "drift_px": 79.6528126711875,
+              "overshoot_px": 126.17792843932813,
+              "chatter": 0.810082085578125,
+              "error_px": 65.55541921962501,
+              "angle_deg": 18.348620842578125,
+              "speed_px_s": 13.14871452093528,
+              "spin_deg_s": 3.5999442439242713
+            },
+            "gains": 8,
+            "regressions": 20
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 48,
+            "ci": [
+              38.464551686177636,
+              57.68342230889836
+            ],
+            "invalid": 0,
+            "timeouts": 52,
+            "timeout_rate": 0.52,
+            "median": 1.6458333333333333,
+            "p95": 2.4375,
+            "means": {
+              "drift_px": 0.81195054234,
+              "overshoot_px": 5.38811119536,
+              "chatter": 0.3775597493,
+              "error_px": 0.80983806372,
+              "angle_deg": 0.7063682042925,
+              "speed_px_s": 0.126277774018318,
+              "spin_deg_s": 0.6219289285004198
+            },
+            "gains": 0,
+            "regressions": 50
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.1625,
+            "p95": 3.120833333333333,
+            "means": {
+              "drift_px": 0.09668699576666667,
+              "overshoot_px": 20.553660813666667,
+              "chatter": 0.686798163,
+              "error_px": 0.0966868129,
+              "angle_deg": 0.2386889868,
+              "speed_px_s": 4.105424126666667e-06,
+              "spin_deg_s": 9.176152109066667e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "gru8": {
+        "parameters": 672,
+        "sha256": "f6af7d9ff8384c9a55a078e6ba1c4742914512f0914c16221444c6d49eac6860",
+        "trace_sha256": "41f35130af82a647c6eb26a595a4268ce37e75e2f0032d5ffffae4317d0b78f0",
+        "peak_idle_px": 0.07897578,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0026583659998777875,
+            "config": {
+              "arm": "gru8",
+              "seed": 43,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.473299051999902,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 15.432571411132812
+          },
+          {
+            "seconds": 4.346120759000087,
+            "stage": "flight",
+            "update": 48,
+            "loss": 6.303124904632568,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 6.7569250569999895,
+            "stage": "flight",
+            "update": 96,
+            "loss": 6.04220724105835,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 9.311896840999907,
+            "stage": "flight",
+            "update": 144,
+            "loss": 5.314308166503906,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 222,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 58,
+            "ci": [
+              81.01712030635407,
+              95.63217476701068
+            ],
+            "invalid": 0,
+            "timeouts": 6,
+            "timeout_rate": 0.09375,
+            "median": 2.779166666666667,
+            "p95": 4.475,
+            "means": {
+              "drift_px": 29.435989214703124,
+              "overshoot_px": 101.321170859375,
+              "chatter": 0.665742675,
+              "error_px": 28.25981685,
+              "angle_deg": 10.959292659125,
+              "speed_px_s": 0.26979628654019283,
+              "spin_deg_s": 0.21623649397442266
+            },
+            "gains": 1,
+            "regressions": 2
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.622916666666667,
+            "p95": 4.25,
+            "means": {
+              "drift_px": 0.029121068453125,
+              "overshoot_px": 84.93983019448437,
+              "chatter": 0.59521498734375,
+              "error_px": 0.028498038765625,
+              "angle_deg": 0.0086111800390625,
+              "speed_px_s": 4.53505307515625e-06,
+              "spin_deg_s": 3.110346547125e-05
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 32,
+            "ci": [
+              38.10209465541197,
+              61.89790534458803
+            ],
+            "invalid": 0,
+            "timeouts": 32,
+            "timeout_rate": 0.5,
+            "median": 1.2,
+            "p95": 1.2083333333333333,
+            "means": {
+              "drift_px": 1.2074722468125,
+              "overshoot_px": 1.070790812515625,
+              "chatter": 0.07224988359375,
+              "error_px": 1.20747220196875,
+              "angle_deg": 0.6303885889140625,
+              "speed_px_s": 1.241041702078125e-05,
+              "spin_deg_s": 2.9414149710625e-06
+            },
+            "gains": 0,
+            "regressions": 32
+          },
+          "jet": {
+            "n": 64,
+            "wins": 4,
+            "ci": [
+              2.4571201225890813,
+              14.997485183018087
+            ],
+            "invalid": 0,
+            "timeouts": 60,
+            "timeout_rate": 0.9375,
+            "median": 1.1791666666666667,
+            "p95": 1.1833333333333333,
+            "means": {
+              "drift_px": 4.34847237375,
+              "overshoot_px": 0.154791561171875,
+              "chatter": 0.0408442556484375,
+              "error_px": 4.34847235578125,
+              "angle_deg": 3.3261992567296876,
+              "speed_px_s": 8.28782346e-05,
+              "spin_deg_s": 8.126879555716562e-05
+            },
+            "gains": 0,
+            "regressions": 56
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.075,
+            "p95": 1.125,
+            "means": {
+              "drift_px": 0.18731239421875,
+              "overshoot_px": 0.0,
+              "chatter": 0.00775738645625,
+              "error_px": 0.1873123466875,
+              "angle_deg": 0.388362089421875,
+              "speed_px_s": 7.8434067640625e-05,
+              "spin_deg_s": 3.320564910375e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 0,
+            "ci": [
+              0.0,
+              5.662406063551054
+            ],
+            "invalid": 0,
+            "timeouts": 64,
+            "timeout_rate": 1.0,
+            "median": null,
+            "p95": null,
+            "means": {
+              "drift_px": 168.62722229515626,
+              "overshoot_px": 205.78915029335937,
+              "chatter": 0.59496364078125,
+              "error_px": 140.263749725,
+              "angle_deg": 37.903797779375,
+              "speed_px_s": 43.36841038284635,
+              "spin_deg_s": 2.797212327534792
+            },
+            "gains": 0,
+            "regressions": 32
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 6,
+            "ci": [
+              2.7786123800628144,
+              12.476815511608855
+            ],
+            "invalid": 0,
+            "timeouts": 94,
+            "timeout_rate": 0.94,
+            "median": 1.6645833333333333,
+            "p95": 1.7125,
+            "means": {
+              "drift_px": 1.7464990964,
+              "overshoot_px": 8.067489352399999,
+              "chatter": 0.16845592294,
+              "error_px": 1.74647822858,
+              "angle_deg": 3.146154549,
+              "speed_px_s": 6.7634514617e-05,
+              "spin_deg_s": 5.07211563563e-05
+            },
+            "gains": 0,
+            "regressions": 92
+          },
+          "opening": {
+            "n": 30,
+            "wins": 20,
+            "ci": [
+              48.78005150467803,
+              80.76950200327357
+            ],
+            "invalid": 0,
+            "timeouts": 10,
+            "timeout_rate": 0.3333333333333333,
+            "median": 1.7166666666666668,
+            "p95": 3.175,
+            "means": {
+              "drift_px": 0.8144810484333334,
+              "overshoot_px": 32.669476253333336,
+              "chatter": 0.33026800666666667,
+              "error_px": 0.8144809810333333,
+              "angle_deg": 0.42313080033333333,
+              "speed_px_s": 6.7627449871333335e-06,
+              "spin_deg_s": 5.559250188666667e-06
+            },
+            "gains": 0,
+            "regressions": 10
+          }
+        }
+      }
+    },
+    "47": {
+      "gru32": {
+        "parameters": 4968,
+        "sha256": "64f1d642738900e191c8c18df5703476f5821bf38e40e58b73cb56325eee7b30",
+        "trace_sha256": "9a3b94f5aa3eefb71360c9ba480d1b49882575fd6e9d35ab46701d86473031b6",
+        "peak_idle_px": 0.10137402,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0030485879999559984,
+            "config": {
+              "arm": "gru32",
+              "seed": 47,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.7642474029998994,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 11.063993453979492
+          },
+          {
+            "seconds": 5.119045620999941,
+            "stage": "flight",
+            "update": 48,
+            "loss": 5.126136779785156,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 8.297166928000024,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.3317418098449707,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 11.636395157999914,
+            "stage": "flight",
+            "update": 144,
+            "loss": 2.961620569229126,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 357,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 60,
+            "ci": [
+              85.00251481698191,
+              97.54287987741093
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.0625,
+            "median": 2.6291666666666664,
+            "p95": 3.9791666666666665,
+            "means": {
+              "drift_px": 28.022369907625,
+              "overshoot_px": 66.58598933232813,
+              "chatter": 1.0121826596875,
+              "error_px": 28.019674823609375,
+              "angle_deg": 11.197967119710937,
+              "speed_px_s": 0.5451894045040078,
+              "spin_deg_s": 0.4235166051408486
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.479166666666667,
+            "p95": 3.5,
+            "means": {
+              "drift_px": 0.01875480428125,
+              "overshoot_px": 61.688503728465626,
+              "chatter": 0.96460083421875,
+              "error_px": 0.01875465484375,
+              "angle_deg": 0.01234209459375,
+              "speed_px_s": 3.22357370484375e-06,
+              "spin_deg_s": 3.441099714328125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.5541666666666667,
+            "p95": 1.6875,
+            "means": {
+              "drift_px": 0.122115714109375,
+              "overshoot_px": 0.350508384875,
+              "chatter": 0.4227424853125,
+              "error_px": 0.1221155458125,
+              "angle_deg": 0.00806339316875,
+              "speed_px_s": 3.8828065884375e-06,
+              "spin_deg_s": 3.86336747803125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.4375,
+            "p95": 1.775,
+            "means": {
+              "drift_px": 0.395308197375,
+              "overshoot_px": 0.09541161181328126,
+              "chatter": 0.179200166078125,
+              "error_px": 0.39530797865625,
+              "angle_deg": 0.131375550046875,
+              "speed_px_s": 3.5439600734375e-06,
+              "spin_deg_s": 4.413360831453125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.13125,
+            "p95": 1.1708333333333334,
+            "means": {
+              "drift_px": 0.03806493621875,
+              "overshoot_px": 0.0013772348265625,
+              "chatter": 0.02340864215625,
+              "error_px": 0.038064869765625,
+              "angle_deg": 0.032380213115625,
+              "speed_px_s": 1.84628963365625e-05,
+              "spin_deg_s": 3.4436531194374998e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 41,
+            "ci": [
+              51.820850512348684,
+              74.71159778227758
+            ],
+            "invalid": 0,
+            "timeouts": 23,
+            "timeout_rate": 0.359375,
+            "median": 3.316666666666667,
+            "p95": 4.645833333333333,
+            "means": {
+              "drift_px": 101.3226034370625,
+              "overshoot_px": 149.6727934671875,
+              "chatter": 0.9834939881875,
+              "error_px": 89.3878180225,
+              "angle_deg": 22.59285826684375,
+              "speed_px_s": 9.224665107477414,
+              "spin_deg_s": 5.886546012267238
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 96,
+            "ci": [
+              90.16292850152787,
+              98.43366961172445
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.04,
+            "median": 1.7729166666666667,
+            "p95": 2.8041666666666667,
+            "means": {
+              "drift_px": 0.40674550496,
+              "overshoot_px": 8.51634134176,
+              "chatter": 0.4554719798,
+              "error_px": 0.40658155281,
+              "angle_deg": 0.176334709135,
+              "speed_px_s": 0.002172692096961,
+              "spin_deg_s": 0.0015904607446298
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.2416666666666667,
+            "p95": 3.254166666666667,
+            "means": {
+              "drift_px": 0.08766503256666666,
+              "overshoot_px": 21.191136662933335,
+              "chatter": 0.948730364,
+              "error_px": 0.0876619179,
+              "angle_deg": 0.009489553686666668,
+              "speed_px_s": 9.073090486666667e-06,
+              "spin_deg_s": 5.907181395333333e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "feedforward": {
+        "parameters": 4968,
+        "sha256": "472a0387d31406ab017c345d09b50642ee8485d898a1e540e0e5e72d4b791109",
+        "trace_sha256": "887bcb935c780e8a52e1be481c2676f68167eec5820ca7f0308b11dee75a2dcc",
+        "peak_idle_px": 0.121599905,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.003005121000114741,
+            "config": {
+              "arm": "feedforward",
+              "seed": 47,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 2.2721947649999947,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 10.130741119384766
+          },
+          {
+            "seconds": 5.937121177000108,
+            "stage": "flight",
+            "update": 48,
+            "loss": 4.2244415283203125,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 9.247869492000063,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.5127828121185303,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 12.668298518000029,
+            "stage": "flight",
+            "update": 144,
+            "loss": 2.9836249351501465,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 324,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 59,
+            "ci": [
+              82.98046255332167,
+              96.61688233055713
+            ],
+            "invalid": 0,
+            "timeouts": 5,
+            "timeout_rate": 0.078125,
+            "median": 2.5416666666666665,
+            "p95": 4.108333333333333,
+            "means": {
+              "drift_px": 50.25695227671875,
+              "overshoot_px": 72.75571812604687,
+              "chatter": 0.93266962796875,
+              "error_px": 50.255569870984374,
+              "angle_deg": 14.0441448060625,
+              "speed_px_s": 0.2842876916842594,
+              "spin_deg_s": 0.22441999132998283
+            },
+            "gains": 1,
+            "regressions": 2
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.427083333333333,
+            "p95": 3.575,
+            "means": {
+              "drift_px": 0.018177797875,
+              "overshoot_px": 54.037193356828126,
+              "chatter": 0.8885704773437499,
+              "error_px": 0.018176972,
+              "angle_deg": 0.048862279375,
+              "speed_px_s": 6.38893085625e-06,
+              "spin_deg_s": 9.464302615625e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.75625,
+            "p95": 2.158333333333333,
+            "means": {
+              "drift_px": 0.1250320696875,
+              "overshoot_px": 0.268539829375,
+              "chatter": 0.69668717546875,
+              "error_px": 0.12475049246875,
+              "angle_deg": 0.0367279835625,
+              "speed_px_s": 0.006959781084755625,
+              "spin_deg_s": 0.006207622003233969
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 49,
+            "ci": [
+              64.86674231755663,
+              85.25010446118186
+            ],
+            "invalid": 0,
+            "timeouts": 15,
+            "timeout_rate": 0.234375,
+            "median": 1.2083333333333333,
+            "p95": 4.1625,
+            "means": {
+              "drift_px": 0.39184457825,
+              "overshoot_px": 0.0243213887578125,
+              "chatter": 0.899174484140625,
+              "error_px": 0.37585549984375,
+              "angle_deg": 0.369814833328125,
+              "speed_px_s": 0.8017963707968007,
+              "spin_deg_s": 1.204567944326627
+            },
+            "gains": 0,
+            "regressions": 15
+          },
+          "load": {
+            "n": 64,
+            "wins": 60,
+            "ci": [
+              85.00251481698191,
+              97.54287987741093
+            ],
+            "invalid": 0,
+            "timeouts": 4,
+            "timeout_rate": 0.0625,
+            "median": 1.2125,
+            "p95": 2.25,
+            "means": {
+              "drift_px": 0.0522518818125,
+              "overshoot_px": 0.0,
+              "chatter": 0.312646769109375,
+              "error_px": 0.051776711796875,
+              "angle_deg": 0.068679571671875,
+              "speed_px_s": 0.11189020621608593,
+              "spin_deg_s": 0.4235388925377865
+            },
+            "gains": 0,
+            "regressions": 4
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 28,
+            "ci": [
+              32.29400962171096,
+              55.91379113623291
+            ],
+            "invalid": 0,
+            "timeouts": 36,
+            "timeout_rate": 0.5625,
+            "median": 2.9937500000000004,
+            "p95": 4.4625,
+            "means": {
+              "drift_px": 130.04458830665624,
+              "overshoot_px": 162.418473853125,
+              "chatter": 1.187135428125,
+              "error_px": 113.95864233859375,
+              "angle_deg": 35.415942371,
+              "speed_px_s": 43.54006318390207,
+              "spin_deg_s": 3.2677818244757146
+            },
+            "gains": 0,
+            "regressions": 13
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 84,
+            "ci": [
+              75.57973053553683,
+              89.90471154817142
+            ],
+            "invalid": 0,
+            "timeouts": 16,
+            "timeout_rate": 0.16,
+            "median": 1.5979166666666669,
+            "p95": 2.8041666666666667,
+            "means": {
+              "drift_px": 0.347116717206,
+              "overshoot_px": 4.548446639056,
+              "chatter": 0.71283610844,
+              "error_px": 0.343734781754,
+              "angle_deg": 0.425075970475,
+              "speed_px_s": 0.238604953694277,
+              "spin_deg_s": 0.4945675364773231
+            },
+            "gains": 0,
+            "regressions": 12
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.2229166666666664,
+            "p95": 3.0208333333333335,
+            "means": {
+              "drift_px": 0.08973887633333333,
+              "overshoot_px": 5.5309397754,
+              "chatter": 0.9801014636666667,
+              "error_px": 0.0892374724,
+              "angle_deg": 0.040773243833333334,
+              "speed_px_s": 0.012198613439276666,
+              "spin_deg_s": 0.012029540731562333
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "informed": {
+        "parameters": 6216,
+        "sha256": "061ead848ef5e3b831b02e6e4068fd5dabeb7d646c3fdc583c148e146eeadbf1",
+        "trace_sha256": "e6c03bc3fd48e50ac39025ee6e3be160bb1b93cff6d956e9c89848906c2f71d6",
+        "peak_idle_px": 0.115040235,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0027661130000069534,
+            "config": {
+              "arm": "informed",
+              "seed": 47,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.8462950979999277,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 11.29186725616455
+          },
+          {
+            "seconds": 5.059360005999906,
+            "stage": "flight",
+            "update": 48,
+            "loss": 5.691391944885254,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 8.460905870000033,
+            "stage": "flight",
+            "update": 96,
+            "loss": 3.947237968444824,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 11.68543453999996,
+            "stage": "flight",
+            "update": 144,
+            "loss": 3.1553993225097656,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 330,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 61,
+            "ci": [
+              87.1003461710294,
+              98.39309833387748
+            ],
+            "invalid": 0,
+            "timeouts": 3,
+            "timeout_rate": 0.046875,
+            "median": 2.620833333333333,
+            "p95": 3.9208333333333334,
+            "means": {
+              "drift_px": 18.925330930265627,
+              "overshoot_px": 47.2410632475,
+              "chatter": 0.8606593046875,
+              "error_px": 18.88388196778125,
+              "angle_deg": 8.259459822140625,
+              "speed_px_s": 0.25103185915903986,
+              "spin_deg_s": 0.19758105290030056
+            },
+            "gains": 1,
+            "regressions": 0
+          },
+          "resize": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.41875,
+            "p95": 3.6333333333333333,
+            "means": {
+              "drift_px": 0.026609931359375,
+              "overshoot_px": 39.721582432304686,
+              "chatter": 0.7563910659375,
+              "error_px": 0.02660831440625,
+              "angle_deg": 0.02227854,
+              "speed_px_s": 3.835147771875e-06,
+              "spin_deg_s": 5.43363649671875e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.3583333333333334,
+            "p95": 1.4583333333333333,
+            "means": {
+              "drift_px": 0.147335830984375,
+              "overshoot_px": 0.1467531340234375,
+              "chatter": 0.22302201015625,
+              "error_px": 0.147335695046875,
+              "angle_deg": 0.068257246640625,
+              "speed_px_s": 4.3513504265625e-06,
+              "spin_deg_s": 5.43868528578125e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "jet": {
+            "n": 64,
+            "wins": 44,
+            "ci": [
+              56.6076641982406,
+              78.76893352792774
+            ],
+            "invalid": 0,
+            "timeouts": 20,
+            "timeout_rate": 0.3125,
+            "median": 1.3791666666666667,
+            "p95": 2.3,
+            "means": {
+              "drift_px": 1.370250057109375,
+              "overshoot_px": 1.3314031776715625,
+              "chatter": 0.119233310734375,
+              "error_px": 1.370141750515625,
+              "angle_deg": 1.32576215403125,
+              "speed_px_s": 0.00045718383558546877,
+              "spin_deg_s": 0.00023126472653453125
+            },
+            "gains": 0,
+            "regressions": 20
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.1687500000000002,
+            "p95": 1.3541666666666667,
+            "means": {
+              "drift_px": 0.17152480446875001,
+              "overshoot_px": 0.0,
+              "chatter": 0.035569713515625,
+              "error_px": 0.171524464703125,
+              "angle_deg": 0.13382295223437501,
+              "speed_px_s": 1.73711082375e-05,
+              "spin_deg_s": 5.6620739786562504e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 33,
+            "ci": [
+              39.58160138876425,
+              63.36644842174978
+            ],
+            "invalid": 0,
+            "timeouts": 31,
+            "timeout_rate": 0.484375,
+            "median": 3.2041666666666666,
+            "p95": 4.720833333333333,
+            "means": {
+              "drift_px": 83.45357597834375,
+              "overshoot_px": 113.1276057740625,
+              "chatter": 0.75770205834375,
+              "error_px": 71.15822830396876,
+              "angle_deg": 18.90654856264375,
+              "speed_px_s": 6.720062437442787,
+              "spin_deg_s": 1.2930557938915586
+            },
+            "gains": 5,
+            "regressions": 13
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 83,
+            "ci": [
+              74.45199515664943,
+              89.10643392459681
+            ],
+            "invalid": 0,
+            "timeouts": 17,
+            "timeout_rate": 0.17,
+            "median": 1.825,
+            "p95": 3.0208333333333335,
+            "means": {
+              "drift_px": 0.5489230777,
+              "overshoot_px": 3.91960423557,
+              "chatter": 0.33708644806,
+              "error_px": 0.5488266598,
+              "angle_deg": 0.647148683023,
+              "speed_px_s": 0.000975436458727,
+              "spin_deg_s": 0.0038640639502943
+            },
+            "gains": 0,
+            "regressions": 13
+          },
+          "opening": {
+            "n": 30,
+            "wins": 30,
+            "ci": [
+              88.6486605238548,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 2.145833333333333,
+            "p95": 2.9625,
+            "means": {
+              "drift_px": 0.10709337843333333,
+              "overshoot_px": 18.841928239333335,
+              "chatter": 0.586387953,
+              "error_px": 0.1070932018,
+              "angle_deg": 0.05293111276666667,
+              "speed_px_s": 4.343046211e-06,
+              "spin_deg_s": 4.551595766733333e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          }
+        }
+      },
+      "gru8": {
+        "parameters": 672,
+        "sha256": "45b02adcc33f39488b03e480b5ca14c454d22a9c06e5a65ff9fcc8857310f2ab",
+        "trace_sha256": "31d2227dd40c7cd072002d82071f246ff0b348e4b0d3809aca28b413cf58b058",
+        "peak_idle_px": 0.098311864,
+        "evaluation_decisions": 162774,
+        "training": [
+          {
+            "seconds": 0.0035596959999111277,
+            "config": {
+              "arm": "gru8",
+              "seed": 47,
+              "hz": 60,
+              "warmup": 480,
+              "examples": 256,
+              "updates": 144,
+              "worlds": 384,
+              "ticks": 20
+            },
+            "torch": "2.9.1+cpu",
+            "device": "cpu",
+            "revision": "5778f569f68b949619ee190ad6f4852e78704ff5"
+          },
+          {
+            "seconds": 1.7651737500000309,
+            "stage": "nominal",
+            "decisions": 368640,
+            "loss": 22.77877426147461
+          },
+          {
+            "seconds": 4.517603825999913,
+            "stage": "flight",
+            "update": 48,
+            "loss": 6.976202011108398,
+            "decisions": 737280,
+            "steps": 1474560
+          },
+          {
+            "seconds": 7.40136745399991,
+            "stage": "flight",
+            "update": 96,
+            "loss": 6.2921857833862305,
+            "decisions": 1105920,
+            "steps": 2949120
+          },
+          {
+            "seconds": 10.28715265599999,
+            "stage": "flight",
+            "update": 144,
+            "loss": 5.615725994110107,
+            "decisions": 1474560,
+            "steps": 4423680
+          }
+        ],
+        "standard_holds": 215,
+        "standard_n": 384,
+        "families": {
+          "throw": {
+            "n": 64,
+            "wins": 58,
+            "ci": [
+              81.01712030635407,
+              95.63217476701068
+            ],
+            "invalid": 0,
+            "timeouts": 6,
+            "timeout_rate": 0.09375,
+            "median": 2.770833333333333,
+            "p95": 4.191666666666666,
+            "means": {
+              "drift_px": 38.51461228509375,
+              "overshoot_px": 101.1132759953125,
+              "chatter": 0.6798739525,
+              "error_px": 37.366506915328124,
+              "angle_deg": 8.470098106140625,
+              "speed_px_s": 0.19610537345522452,
+              "spin_deg_s": 0.15507478890431672
+            },
+            "gains": 4,
+            "regressions": 6
+          },
+          "resize": {
+            "n": 64,
+            "wins": 61,
+            "ci": [
+              87.1003461710294,
+              98.39309833387748
+            ],
+            "invalid": 0,
+            "timeouts": 3,
+            "timeout_rate": 0.046875,
+            "median": 2.6875,
+            "p95": 4.329166666666667,
+            "means": {
+              "drift_px": 1.659203727671875,
+              "overshoot_px": 118.16782957823438,
+              "chatter": 0.623406251875,
+              "error_px": 0.01687067528125,
+              "angle_deg": 0.035317572828125,
+              "speed_px_s": 0.0011726052901628126,
+              "spin_deg_s": 0.0037578049797867188
+            },
+            "gains": 0,
+            "regressions": 3
+          },
+          "gravity": {
+            "n": 64,
+            "wins": 32,
+            "ci": [
+              38.10209465541197,
+              61.89790534458803
+            ],
+            "invalid": 0,
+            "timeouts": 32,
+            "timeout_rate": 0.5,
+            "median": 1.2041666666666666,
+            "p95": 1.2083333333333333,
+            "means": {
+              "drift_px": 1.298133590625,
+              "overshoot_px": 0.2402079255390625,
+              "chatter": 0.06834998984375,
+              "error_px": 1.2981335550625,
+              "angle_deg": 0.138097566203125,
+              "speed_px_s": 1.1850110345625e-05,
+              "spin_deg_s": 2.52694891484375e-06
+            },
+            "gains": 0,
+            "regressions": 32
+          },
+          "jet": {
+            "n": 64,
+            "wins": 0,
+            "ci": [
+              0.0,
+              5.662406063551054
+            ],
+            "invalid": 0,
+            "timeouts": 64,
+            "timeout_rate": 1.0,
+            "median": null,
+            "p95": null,
+            "means": {
+              "drift_px": 45.94793069484375,
+              "overshoot_px": 0.313007649578125,
+              "chatter": 0.047359687546875,
+              "error_px": 45.947930683125,
+              "angle_deg": 8.4628977678125,
+              "speed_px_s": 10.42179083143622,
+              "spin_deg_s": 0.2097713332371822
+            },
+            "gains": 0,
+            "regressions": 64
+          },
+          "load": {
+            "n": 64,
+            "wins": 64,
+            "ci": [
+              94.33759393644894,
+              100.0
+            ],
+            "invalid": 0,
+            "timeouts": 0,
+            "timeout_rate": 0.0,
+            "median": 1.09375,
+            "p95": 1.1291666666666667,
+            "means": {
+              "drift_px": 0.190459779453125,
+              "overshoot_px": 0.011759983671875,
+              "chatter": 0.0068981349046875,
+              "error_px": 0.190459728984375,
+              "angle_deg": 0.403434413546875,
+              "speed_px_s": 7.4582013140625e-05,
+              "spin_deg_s": 2.40538914359375e-06
+            },
+            "gains": 0,
+            "regressions": 0
+          },
+          "mixed": {
+            "n": 64,
+            "wins": 0,
+            "ci": [
+              0.0,
+              5.662406063551054
+            ],
+            "invalid": 0,
+            "timeouts": 64,
+            "timeout_rate": 1.0,
+            "median": null,
+            "p95": null,
+            "means": {
+              "drift_px": 162.382209771875,
+              "overshoot_px": 168.4959900890625,
+              "chatter": 0.53445491953125,
+              "error_px": 140.74230151265624,
+              "angle_deg": 31.3147251215625,
+              "speed_px_s": 34.02440516047854,
+              "spin_deg_s": 2.40587750170319
+            },
+            "gains": 0,
+            "regressions": 41
+          },
+          "surprise": {
+            "n": 100,
+            "wins": 5,
+            "ci": [
+              2.1543679017992154,
+              11.175046987410447
+            ],
+            "invalid": 0,
+            "timeouts": 95,
+            "timeout_rate": 0.95,
+            "median": 1.6166666666666667,
+            "p95": 1.8333333333333333,
+            "means": {
+              "drift_px": 3.1847249679,
+              "overshoot_px": 12.343783842904,
+              "chatter": 0.16229053315,
+              "error_px": 3.1625873325,
+              "angle_deg": 4.5534897506,
+              "speed_px_s": 0.140421466450967,
+              "spin_deg_s": 0.0961253576884101
+            },
+            "gains": 0,
+            "regressions": 91
+          },
+          "opening": {
+            "n": 30,
+            "wins": 20,
+            "ci": [
+              48.78005150467803,
+              80.76950200327357
+            ],
+            "invalid": 0,
+            "timeouts": 10,
+            "timeout_rate": 0.3333333333333333,
+            "median": 1.68125,
+            "p95": 3.029166666666667,
+            "means": {
+              "drift_px": 0.8710746179333333,
+              "overshoot_px": 29.365986438333334,
+              "chatter": 0.32466849233333334,
+              "error_px": 0.8710745377333333,
+              "angle_deg": 0.10369099226666667,
+              "speed_px_s": 6.468399419e-06,
+              "spin_deg_s": 2.0644073702e-06
+            },
+            "gains": 0,
+            "regressions": 10
+          }
+        }
+      }
+    }
+  },
+  "spread": {
+    "gru32": {
+      "holds_of_384": [
+        365,
+        343,
+        357
+      ],
+      "mean": 355,
+      "stdev": 11.135528725660043
+    },
+    "feedforward": {
+      "holds_of_384": [
+        336,
+        343,
+        324
+      ],
+      "mean": 334.3333333333333,
+      "stdev": 9.60902353693305
+    },
+    "informed": {
+      "holds_of_384": [
+        324,
+        308,
+        330
+      ],
+      "mean": 320.6666666666667,
+      "stdev": 11.372481406154654
+    },
+    "gru8": {
+      "holds_of_384": [
+        232,
+        222,
+        215
+      ],
+      "mean": 223,
+      "stdev": 8.54400374531753
+    }
+  }
+}

@@ -1,0 +1,143 @@
+.status-line {
+  margin: 0 0 13px;
+  min-height: 34px;
+}
+.status-line strong {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  margin-right: auto;
+}
+#status:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #db7c1f;
+  flex: none;
+}
+#status.steady:before {
+  background: #16865c;
+}
+.status-line button {
+  min-height: 34px;
+  padding: 0 10px;
+}
+#chart {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 13px 14px 10px;
+}
+#inspect {
+  font-variant-numeric: tabular-nums;
+}
+#chart figcaption,
+.axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#chart figcaption {
+  font-size: 13px;
+  font-weight: 520;
+  letter-spacing: -0.15px;
+}
+#error {
+  font-size: 16px;
+  letter-spacing: -0.35px;
+}
+#plot {
+  width: 100%;
+  height: 79px;
+  display: block;
+  margin: 7px 0;
+}
+.axis {
+  font-size: 11px;
+  color: var(--muted);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 6px;
+  margin: 15px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.metrics strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 560;
+  letter-spacing: -0.25px;
+}
+.thrust {
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+#panel .thrust p {
+  margin: 3px 0 9px;
+  font-size: 12.5px;
+}
+#bars > div {
+  display: grid;
+  grid-template-columns: 103px auto 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 22px;
+}
+#bars span:last-child {
+  text-align: right;
+  color: var(--muted);
+}
+#bars i {
+  height: 6px;
+  background: #eeeeec;
+  border-radius: 5px;
+}
+#bars b {
+  display: block;
+  background: var(--ink);
+  height: 100%;
+  border-radius: inherit;
+}
+#bars .broken span:last-child {
+  color: #bc2b12;
+}
+#bars .broken b {
+  background: repeating-linear-gradient(-45deg, #ffb6ab 0 2px, #e93218 2px 4px);
+}
+#specs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  margin: 13px 0 17px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#specs dd {
+  font-family: ui-monospace, monospace;
+  color: var(--ink);
+  text-align: right;
+}
+#technical h3 {
+  font-size: 13px;
+  font-weight: 570;
+}
+#memory {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+  margin: 8px 0 4px;
+}
+#memory i {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+#technical .axis {
+  margin-bottom: 6px;
+}

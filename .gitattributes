@@ -1,0 +1,5 @@
+/models/*.bin binary
+/models/micro.mjs linguist-generated=true
+/web/tiny.js linguist-generated=true
+/evidence/**/*.json linguist-generated=true
+/evidence/**/*.jsonl linguist-generated=true

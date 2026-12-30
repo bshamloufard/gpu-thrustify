@@ -1,0 +1,26 @@
+// Tiny pilot template. The generator inserts packed weights and their scale.
+// Preserve short names and token spacing to keep the module under 1 KiB gzip.
+let W=Array.from("$PACKED",c=>atob(c+"A").charCodeAt()/4);
+export let hz=60;
+export default()=>{
+    let h=Array(8).fill(0);
+    return([x,y,u,v,a,w],p)=>{
+        let {asinh:s,sin,cos,exp,tanh:t,fround:f}=Math,i=0,
+        // Each affine row includes the bias as a final weight.
+        // Values 60..63 introduce a two-digit weight.
+        A=(n,x)=>Array.from({length:n},()=>[...x,1].reduce((a,x)=>{
+            let w=W[i++];
+            return a+x*((w<60?w-30:(w-62)*64+W[i++])/$SCALE)
+        },0)),
+        // Input and recurrent rows each contain reset, update and candidate groups.
+        X=A(24,[s(-x/.02),s(-y/.02),s(u/.25),s(v/.25),sin(a),cos(a),s(w/2),...p]),
+        H=A(24,h),
+        g=i=>1/(1+exp(-X[i]-H[i]));
+        // Round state and commands to float32 for the next physics interval.
+        h=h.map((x,i)=>{
+            let a=t(X[i+16]+g(i)*H[i+16]);
+            return f(a+g(i+8)*(x-a))
+        });
+        return A(8,h).map(x=>f((1+t(x))/2))
+    }
+}

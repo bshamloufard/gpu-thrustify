@@ -1,0 +1,27 @@
+// Printable integer coefficients, one character per parameter before escaping.
+// Each row ends with its bias. The two views share the same weights.
+export let hz=60;
+export default()=>([x,y,u,v,a,w],p)=>{
+    let {asinh:s,sin,cos,tanh:t}=Math,
+    F=k=>{
+        let j=0,
+        A=(n,X)=>{
+            let b=[];
+            X.push(1);
+            while(n--){
+                let z=0;
+                for(let x of X)z+=x*($WEIGHTS.charCodeAt(j++)-79);
+                b.push(z/$SCALE)
+            }
+            return b
+        },
+        m=k?-1:1;
+        return A(8,A($WIDTH,[
+            s(-x*m*50),s(-y*50),s(u*m*4),s(v*4),m*sin(a),cos(a),s(w*m/2),
+            ...p.map((_,i)=>p[i^k])
+        ]).map(t))
+    },
+    b=F(1);
+    // Undo the reflection before averaging the logits.
+    return F(0).map((x,i)=>(1+t((x+b[i^1])/2))/2)
+}

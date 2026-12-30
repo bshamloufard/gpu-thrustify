@@ -1,0 +1,190 @@
+{
+  "environment": "Headless Chromium 156.0.8078.79, Linux x86_64",
+  "limits": "Browser callback intervals and keyboard event to DOM writes only. Physical presentation, touch latency, hardware refresh rates and thermal behavior unmeasured.",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "seconds": 60,
+  "runs": 1,
+  "sequence_8s": [
+    [
+      0.2,
+      "Space"
+    ],
+    [
+      0.85,
+      "Space"
+    ],
+    [
+      2.4,
+      "ArrowRight"
+    ],
+    [
+      3.5,
+      "ArrowUp"
+    ],
+    [
+      4.7,
+      "ArrowLeft"
+    ],
+    [
+      5.8,
+      "ArrowDown"
+    ],
+    [
+      6.8,
+      "ArrowRight"
+    ]
+  ],
+  "build_sha256": {
+    "challenge.json": "09c79787025b29188a99387ee1ad3fcb2b5b401d79780d6f8905f1b4ceff8ee2",
+    "draw.wgsl": "95d46be17e118d46c7ba8aee77f065b0f744893f3ba0dc3e17ecce5440b27ba0",
+    "flight.wasm": "ba6110c89b3082dfcdbda802774e035a9b3c86c03d5fd9d4ae7fe937e2fb0444",
+    "index.html": "0893e70b0d0bf5c10a34daba65084a31e378329a67cacc9b8dc150a87050387e",
+    "main.js": "eec9685871f4ce344c19c797f7142ba621fba63ac07fa0be7f210799c49ac0c2",
+    "pilot.bin": "bb56a1a6ead39089f3a37a13e27734c1ee46f2fb86392e0f12ac72312675e163",
+    "pilot.wgsl": "765e6a7502b0f256de0779d2a2da8b72a39b06e1a4fa90ef04b724dfdf48593d",
+    "source.zip": "762b83bc55766c5cf73a79451f982453cebec5a357bb2ef0db1316dea3bbfd5d",
+    "style.css": "f670854b8045a067d15d2a2de001a7bdefa5da31b380a69f2afb0113869721be",
+    "tiny.js": "25537cdc91d17afd7fef0b09c79187db2428b06030149f124be81df94bc6ce89",
+    "verifier.js": "8755fabf0614cce09474fccf354cc6023bb9705d7792dfbad541c702b35999d9",
+    "version.json": "9b2e81b733db61b7c3f29d2555bf32743f17a10a28bcb6a5817d243cb50403e2",
+    "world.wgsl": "ccbaa8963c347b96b9c0e3a80c8291e5d8d15ca405859693e99ad2b771442a67"
+  },
+  "idle_raf_hz": 59.88,
+  "idle_frame_gap_ms": {
+    "n": 90,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8,
+    "max": 16.8
+  },
+  "errors": [],
+  "results": [
+    {
+      "run": 1,
+      "worlds": 1,
+      "backend": "Wasm",
+      "keys_sent": 53,
+      "trace_ms": 59997.6,
+      "observed_raf_hz": 59.819,
+      "frame_gap_ms": {
+        "n": 3589,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 50.0
+      },
+      "app_work_ms": {
+        "n": 3590,
+        "p50": 0.2,
+        "p95": 0.5,
+        "p99": 1.4,
+        "max": 32.5
+      },
+      "pose_age_ms": {
+        "n": 3590,
+        "p50": 5.0667,
+        "p95": 7.2667,
+        "p99": 11.5667,
+        "max": 63.5667
+      },
+      "input_to_dom_ms": {
+        "n": 53,
+        "p50": 13.4,
+        "p95": 15.4,
+        "p99": 46.5,
+        "max": 46.5
+      },
+      "missed_refreshes": 11,
+      "missed_fraction": 0.0030555555555555557,
+      "stalls_over_50_ms": 0,
+      "repeated_ticks": 0,
+      "physics_ticks": 14400
+    },
+    {
+      "run": 1,
+      "worlds": 256,
+      "backend": "Wasm \u00b7 Canvas",
+      "keys_sent": 53,
+      "trace_ms": 59997.5,
+      "observed_raf_hz": 59.636,
+      "frame_gap_ms": {
+        "n": 3578,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8,
+        "max": 116.6
+      },
+      "app_work_ms": {
+        "n": 3579,
+        "p50": 1.5,
+        "p95": 2.7,
+        "p99": 4.7,
+        "max": 26.5
+      },
+      "pose_age_ms": {
+        "n": 3579,
+        "p50": 6.4667,
+        "p95": 9.0667,
+        "p99": 14.8667,
+        "max": 57.4667
+      },
+      "input_to_dom_ms": {
+        "n": 53,
+        "p50": 12.5,
+        "p95": 14.3,
+        "p99": 25.4,
+        "max": 25.4
+      },
+      "missed_refreshes": 22,
+      "missed_fraction": 0.006111111111111111,
+      "stalls_over_50_ms": 2,
+      "repeated_ticks": 0,
+      "physics_ticks": 14400
+    },
+    {
+      "run": 1,
+      "worlds": 512,
+      "backend": "Wasm \u00b7 Canvas",
+      "keys_sent": 53,
+      "trace_ms": 60014.3,
+      "observed_raf_hz": 58.536,
+      "frame_gap_ms": {
+        "n": 3513,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.3,
+        "max": 83.4
+      },
+      "app_work_ms": {
+        "n": 3514,
+        "p50": 2.9,
+        "p95": 7.8,
+        "p99": 13.8,
+        "max": 69.6
+      },
+      "pose_age_ms": {
+        "n": 3514,
+        "p50": 7.9667,
+        "p95": 17.4667,
+        "p99": 31.5667,
+        "max": 81.6667
+      },
+      "input_to_dom_ms": {
+        "n": 53,
+        "p50": 14.6,
+        "p95": 24.8,
+        "p99": 43.3,
+        "max": 43.3
+      },
+      "missed_refreshes": 88,
+      "missed_fraction": 0.024437656206609277,
+      "stalls_over_50_ms": 14,
+      "repeated_ticks": 0,
+      "physics_ticks": 14404
+    }
+  ]
+}
