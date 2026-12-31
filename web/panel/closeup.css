@@ -44,6 +44,10 @@
   mask-size: 30% 30%;
   mask-repeat: no-repeat;
 }
+.haptic-label {
+  position: absolute;
+  inset: 0;
+}
 #closeup button::before {
   transform: scale(1.25);
   opacity: 0;

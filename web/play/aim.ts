@@ -6,7 +6,7 @@ import { BUTTON_WIDTH, fromPixels, toPixels } from "../flight/units";
 import { clamp, distanceBetween, type Point, type Size } from "../geometry";
 
 const BALL_RADIUS = 9;
-const MAX_SHOT_SPEED = 12;
+export const MAX_SHOT_SPEED = 12;
 
 export type Shot = {
   from: Point;
