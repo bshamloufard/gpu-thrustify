@@ -1,27 +1,23 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-const native = gunzipSync(
-  readFileSync("evidence/development/candidate.jsonl.gz"),
-)
-  .toString()
-  .trim()
-  .split("\n")
-  .map((line) => JSON.parse(line).outcome.settled ?? 0);
-const { instance } = await WebAssembly.instantiate(
-  readFileSync("target/wasm32-unknown-unknown/release/examples/parity.wasm"),
-);
-const wasm = instance.exports;
-const offset = wasm.completion_ticks();
-const measured = new Uint32Array(wasm.memory.buffer, offset, native.length);
-const gaps = native.map((tick, i) => Math.abs(measured[i] - tick));
-const disputed = native.flatMap((tick, i) =>
-  Boolean(measured[i]) !== Boolean(tick) ? [i] : [],
-);
+
+const ARCHIVE = "evidence/development/candidate.jsonl.gz";
+const MODULE = "target/wasm32-unknown-unknown/release/examples/parity.wasm";
+
+const flights = gunzipSync(readFileSync(ARCHIVE)).toString().trim().split("\n");
+const nativeTicks = flights.map((flight) => JSON.parse(flight).outcome.settled ?? 0);
+
+const { instance } = await WebAssembly.instantiate(readFileSync(MODULE));
+const pointer = instance.exports.completion_ticks();
+const wasmTicks = new Uint32Array(instance.exports.memory.buffer, pointer, flights.length);
+
+const gaps = nativeTicks.map((ticks, i) => Math.abs(wasmTicks[i] - ticks));
+const disputed = [...flights.keys()].filter((i) => !wasmTicks[i] !== !nativeTicks[i]);
 console.log(
   JSON.stringify({
-    cases: native.length,
+    cases: flights.length,
     disputed,
-    exact: gaps.filter((x) => x === 0).length,
+    exact: gaps.filter((gap) => gap === 0).length,
     maxGap: Math.max(...gaps),
   }),
 );

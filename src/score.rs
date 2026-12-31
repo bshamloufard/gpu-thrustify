@@ -1,22 +1,23 @@
-//! Score raw, consecutive geometric poses on the physics clock.
-use crate::physics::{valid_command, Command, Pose, Vec2, HZ, PX};
+//! Did the button recover? Judged from raw consecutive poses on the physics clock.
+use crate::physics::{
+    is_valid_command, Command, Pose, Vec2, BUTTON_WIDTH_PX, JET_COUNT, TICKS_PER_SECOND,
+};
 use serde::{Deserialize, Serialize};
 use std::f32::consts::TAU;
 
-// Loose outer bounds on the rotation used to apply thrust. At huge angles
-// f32 remainder by TAU alone can report upright while the jets point sideways.
+pub const HOLD_TICKS: u32 = TICKS_PER_SECOND;
+pub const DEADLINE_TICKS: u32 = 5 * HOLD_TICKS;
+
+// At huge angles the f32 remainder by TAU can look upright while the thrust points sideways.
 pub(crate) const MAX_SIN: f32 = 0.018;
 pub(crate) const MAX_COS: f32 = 1.00001;
-
-pub const HOLD: u32 = HZ as u32;
-pub const DEADLINE: u32 = 5 * HOLD;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Outcome {
     pub success: bool,
-    /// First interval completing the hold, measured from the last disturbance.
-    pub settled: Option<u32>,
+    #[serde(rename = "settled")]
+    pub settled_tick: Option<u32>,
     pub invalid: bool,
     pub longest_hold: u32,
     pub blocked_steps: u32,
@@ -24,110 +25,121 @@ pub struct Outcome {
     pub speed_px_s: f32,
     pub angle_deg: f32,
     pub spin_deg_s: f32,
-    /// Peak center error over the final second, including both endpoints.
+    /// Largest error during the final second.
     pub drift_px: f32,
-    /// Peak excursion past the target along the initial approach axis.
+    /// Largest distance past the target along the initial approach.
     pub overshoot_px: f32,
-    /// Total absolute throttle change per motor per second.
+    /// Throttle change per jet and second.
     pub chatter: f32,
 }
 
 #[derive(Default)]
 pub struct Score {
     tick: u32,
-    streak: u32,
-    previous_valid: bool,
-    previous_command: Option<Command>,
+    hold_ticks: u32,
+    at_rest: bool,
+    last_command: Option<Command>,
     approach: Option<Vec2>,
     outcome: Outcome,
 }
 
 impl Score {
-    /// Supply the state at the boundary where the score clock starts.
-    pub fn new(initial: Pose, blocked: bool) -> Self {
+    pub fn new(release: Pose, blocked: bool) -> Self {
         let mut score = Self::default();
-        score.previous_valid = score.sample(initial) && !blocked;
+        score.at_rest = score.measure(release) && !blocked;
         score
     }
 
-    fn sample(&mut self, pose: Pose) -> bool {
-        let radius = pose.p.length();
-        let error = radius * PX;
-        let speed = pose.v.length() * PX;
-        let rotation = pose.angle.abs() % TAU;
-        let angle = rotation.min(TAU - rotation).to_degrees();
-        let spin = pose.spin.abs().to_degrees();
+    pub fn step(&mut self, end: Pose, blocked: bool, command: Command) {
+        if self.tick >= DEADLINE_TICKS {
+            return;
+        }
+        self.tick += 1;
+        self.outcome.blocked_steps += u32::from(blocked);
+        self.record_command(command);
 
-        let result = &mut self.outcome;
-        if ![error, speed, angle, spin].into_iter().all(f32::is_finite) {
-            result.invalid = true;
+        let was_at_rest = self.at_rest;
+        self.at_rest = self.measure(end) && !blocked;
+        if !(was_at_rest && self.at_rest) {
+            self.hold_ticks = 0;
+            return;
+        }
+        self.hold_ticks += 1;
+        self.outcome.longest_hold = self.outcome.longest_hold.max(self.hold_ticks);
+        if self.hold_ticks == HOLD_TICKS {
+            self.outcome.settled_tick.get_or_insert(self.tick);
+        }
+    }
+
+    pub fn settled(&self) -> bool {
+        self.outcome.settled_tick.is_some() && !self.outcome.invalid
+    }
+
+    pub fn finish(self) -> Outcome {
+        let mut outcome = self.outcome;
+        if outcome.invalid {
+            outcome.settled_tick = None;
+        }
+        outcome.success = outcome.settled_tick.is_some();
+        if self.tick > 0 {
+            outcome.chatter *= TICKS_PER_SECOND as f32 / (JET_COUNT as f32 * self.tick as f32);
+        }
+        outcome
+    }
+
+    fn record_command(&mut self, command: Command) {
+        if !is_valid_command(&command) {
+            self.outcome.invalid = true;
+        } else if let Some(last_command) = self.last_command.replace(command) {
+            for (before, after) in last_command.into_iter().zip(command) {
+                self.outcome.chatter += (after - before).abs();
+            }
+        }
+    }
+
+    fn measure(&mut self, pose: Pose) -> bool {
+        let error_px = pose.position.length() * BUTTON_WIDTH_PX;
+        let speed_px_s = pose.velocity.length() * BUTTON_WIDTH_PX;
+        let turn = pose.angle.abs() % TAU;
+        let angle_deg = turn.min(TAU - turn).to_degrees();
+        let spin_deg_s = pose.spin.abs().to_degrees();
+
+        let outcome = &mut self.outcome;
+        let finite = [error_px, speed_px_s, angle_deg, spin_deg_s]
+            .into_iter()
+            .all(f32::is_finite);
+        if !finite {
+            outcome.invalid = true;
             return false;
         }
-        result.error_px = error;
-        result.speed_px_s = speed;
-        result.angle_deg = angle;
-        result.spin_deg_s = spin;
-        if self.tick >= DEADLINE - HOLD {
-            result.drift_px = result.drift_px.max(error);
+        outcome.error_px = error_px;
+        outcome.speed_px_s = speed_px_s;
+        outcome.angle_deg = angle_deg;
+        outcome.spin_deg_s = spin_deg_s;
+        if self.tick >= DEADLINE_TICKS - HOLD_TICKS {
+            outcome.drift_px = outcome.drift_px.max(error_px);
         }
-        // A centered release has no approach axis until its first departure.
-        if radius > 0.0 {
-            let axis = self
-                .approach
-                .get_or_insert_with(|| -pose.p * radius.recip());
-            result.overshoot_px = result.overshoot_px.max(pose.p.dot(*axis) * PX);
-        }
+        self.record_overshoot(pose.position);
+
         let (sin, cos) = pose.angle.sin_cos();
-        error <= 1.0
-            && speed <= 2.0
-            && angle <= 1.0
-            && spin <= 2.0
+        error_px <= 1.
+            && speed_px_s <= 2.
+            && angle_deg <= 1.
+            && spin_deg_s <= 2.
             && sin.abs() <= MAX_SIN
             && (0.999..=MAX_COS).contains(&cos)
     }
 
-    /// Call once per physics interval. Block on any support, input or contact.
-    pub fn step(&mut self, end: Pose, blocked: bool, requested: Command) {
-        if self.tick >= DEADLINE {
+    fn record_overshoot(&mut self, position: Vec2) {
+        let distance = position.length();
+        // A centered release has no approach until it first departs.
+        if distance == 0. {
             return;
         }
-        self.tick += 1;
-        let valid = self.sample(end) && !blocked;
-        let result = &mut self.outcome;
-        result.blocked_steps += u32::from(blocked);
-        if !valid_command(&requested) {
-            result.invalid = true;
-        } else if let Some(previous) = self.previous_command.replace(requested) {
-            for (before, after) in previous.into_iter().zip(requested) {
-                result.chatter += (after - before).abs();
-            }
-        }
-
-        if self.previous_valid && valid {
-            self.streak += 1;
-            result.longest_hold = result.longest_hold.max(self.streak);
-            if self.streak == HOLD {
-                result.settled.get_or_insert(self.tick);
-            }
-        } else {
-            self.streak = 0;
-        }
-        self.previous_valid = valid;
-    }
-
-    pub fn recovered(&self) -> bool {
-        self.outcome.settled.is_some() && !self.outcome.invalid
-    }
-
-    pub fn finish(self) -> Outcome {
-        let mut result = self.outcome;
-        if result.invalid {
-            result.settled = None;
-        }
-        result.success = result.settled.is_some();
-        if self.tick > 0 {
-            result.chatter *= HZ as f32 / (8.0 * self.tick as f32);
-        }
-        result
+        let approach = self
+            .approach
+            .get_or_insert_with(|| -position * distance.recip());
+        let overshoot_px = position.dot(*approach) * BUTTON_WIDTH_PX;
+        self.outcome.overshoot_px = self.outcome.overshoot_px.max(overshoot_px);
     }
 }

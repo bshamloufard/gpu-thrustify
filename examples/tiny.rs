@@ -1,39 +1,49 @@
-//! Score the actual JavaScript pilot on public suites.
+//! Runs the public suites with a pilot in JavaScript, for training/tiny-host.mjs.
 #![cfg(target_arch = "wasm32")]
 
+use serde::Serialize;
 use thrustify::{
-    flight::{self, Command},
-    physics::Body,
-    pilot::{observe, Pilot},
+    controller::Controller,
+    flight::{fly, idle_drift_px, Flight},
+    physics::{Body, Command},
+    pilot::Pilot,
     suite::{cases, Split},
 };
 
 extern "C" {
-    fn fill(data: *mut u8, len: usize);
+    fn fill(bytes: *mut u8, len: usize);
     fn reset();
-    fn infer(pose: *const f32, prior: *const f32, output: *mut f32);
-    fn record(data: *const u8, len: usize);
+    fn infer(pose: *const f32, last_command: *const f32, command: *mut f32);
+    fn record(json: *const u8, len: usize);
 }
 
-fn start_episode() -> Command {
-    unsafe { reset() };
-    Command::default()
+#[no_mangle]
+pub extern "C" fn measure(decisions_per_second: u32, split: u32) {
+    record_flights(split, || {
+        unsafe { reset() };
+        Controller::new(decisions_per_second, decide_in_javascript)
+    });
 }
 
-fn decide(body: &Body, prior: Command) -> Command {
-    let p = body.pose();
-    let pose = [p.p.x, p.p.y, p.v.x, p.v.y, p.angle, p.spin];
-    let mut output = Command::default();
-    // The synchronous host reads six pose values and eight prior commands,
-    // then fills the eight-element output before these arrays leave scope.
-    unsafe { infer(pose.as_ptr(), prior.as_ptr(), output.as_mut_ptr()) };
-    output
+#[no_mangle]
+pub extern "C" fn measure_full(len: usize, split: u32) {
+    let pilot = Pilot::parse(&read_input(len)).unwrap();
+    record_flights(split, || pilot.controller());
 }
 
-fn write(value: &impl serde::Serialize) {
-    let bytes = serde_json::to_vec(value).unwrap();
-    // The host copies this slice before returning.
-    unsafe { record(bytes.as_ptr(), bytes.len()) };
+#[no_mangle]
+pub extern "C" fn verify(len: usize) -> bool {
+    let Ok(flight) = serde_json::from_slice::<Flight>(&read_input(len)) else {
+        return false;
+    };
+    !matches!(flight.case.split, Split::Final(_)) && flight.verify()
+}
+
+fn record_flights<'a>(split: u32, new_controller: impl Fn() -> Controller<'a>) {
+    record_json(&idle_drift_px(new_controller()));
+    for case in cases(public_suite(split)) {
+        record_json(&fly(case, new_controller()));
+    }
 }
 
 fn public_suite(split: u32) -> Split {
@@ -46,36 +56,27 @@ fn public_suite(split: u32) -> Split {
     }
 }
 
-fn read(len: usize) -> Vec<u8> {
+fn decide_in_javascript(body: &Body, last_command: Command) -> Command {
+    let pose = body.pose();
+    let mut command = Command::default();
+    // The host reads the six floats of a pose and is done with all pointers when it returns.
+    unsafe {
+        infer(
+            (&raw const pose).cast(),
+            last_command.as_ptr(),
+            command.as_mut_ptr(),
+        )
+    };
+    command
+}
+
+fn read_input(len: usize) -> Vec<u8> {
     let mut bytes = vec![0; len];
-    // The host copies a model or replay synchronously into this buffer.
     unsafe { fill(bytes.as_mut_ptr(), len) };
     bytes
 }
 
-#[no_mangle]
-pub extern "C" fn verify(len: usize) -> bool {
-    serde_json::from_slice::<flight::Flight>(&read(len))
-        .is_ok_and(|flight| !matches!(flight.case.split, Split::Final(_)) && flight.verify())
-}
-
-#[no_mangle]
-pub extern "C" fn measure_full(len: usize, split: u32) {
-    let pilot = &Pilot::parse(&read(len)).unwrap();
-    let fresh = || {
-        let mut h = pilot.initial;
-        move |body: &Body, prior| pilot.request(&observe(body.pose(), prior), &mut h)
-    };
-    write(&flight::idle(pilot.hz, fresh(), pilot.prior));
-    for case in cases(public_suite(split)) {
-        write(&flight::run(case, pilot.hz, fresh(), pilot.prior));
-    }
-}
-
-#[no_mangle]
-pub extern "C" fn measure(hz: u32, split: u32) {
-    write(&flight::idle(hz, decide, start_episode()));
-    for case in cases(public_suite(split)) {
-        write(&flight::run(case, hz, decide, start_episode()));
-    }
+fn record_json(value: &impl Serialize) {
+    let json = serde_json::to_vec(value).unwrap();
+    unsafe { record(json.as_ptr(), json.len()) };
 }

@@ -1,167 +1,169 @@
-//! Wall sweep and contact impulses in a fixed point and wall order.
-use super::{Body, Vec2, BL, BR, DT, FOOT, HALF_HEIGHT, HALF_WIDTH, TL, TR};
+//! Moves the button in steps so short that it cannot skip a wall.
+use super::{
+    Body, Vec2, BOTTOM_LEFT, BOTTOM_RIGHT, DT, FOOT_HEIGHT, HALF_HEIGHT, HALF_WIDTH, TOP_LEFT,
+    TOP_RIGHT,
+};
 
-const CONTACT_POINTS: [Vec2; 5] = [BL, BR, TL, TR, Vec2::new(-HALF_WIDTH, -HALF_HEIGHT - FOOT)];
-const NORMALS: [Vec2; 4] = [
+const FOOT: Vec2 = Vec2::new(-HALF_WIDTH, -HALF_HEIGHT - FOOT_HEIGHT);
+const FOOT_DISTANCE: f32 = 0.54; // Rounded up.
+const CONTACT_POINTS: [Vec2; 5] = [BOTTOM_LEFT, BOTTOM_RIGHT, TOP_LEFT, TOP_RIGHT, FOOT];
+const WALL_NORMALS: [Vec2; 4] = [
     Vec2::new(1., 0.),
     Vec2::new(-1., 0.),
     Vec2::new(0., 1.),
     Vec2::new(0., -1.),
 ];
-const CONTACT_EPS: f32 = 2e-6;
+const TOLERANCE: f32 = 2e-6;
 const MAX_TRAVEL: f32 = 0.025;
+const MAX_SUBSTEPS: usize = 64;
+const SOLVER_PASSES: usize = 8;
 const FRICTION: f32 = 0.4;
 const RESTITUTION: f32 = 0.12;
-const BOUNCE_THRESHOLD: f32 = 0.25;
-const SOLVER_PASSES: usize = 8;
-const MAX_SUBSTEPS: usize = 64;
-const BODY_RADIUS: f32 = 0.54; // Includes the landing foot.
+const MIN_BOUNCE_SPEED: f32 = 0.25;
+
+type Arms = [Vec2; CONTACT_POINTS.len()];
 
 impl Body {
-    pub(super) fn sweep(&mut self) -> bool {
-        let radius = self.radius();
-        let travel = (self.v.length() + radius * self.spin.abs()) * DT;
-        if self.inside(radius + travel) {
-            self.advance(DT);
+    pub fn touching(&self) -> bool {
+        if self.clears_walls_by(self.reach()) {
             return false;
         }
-        // Bound translation and rotation together so fast motion cannot skip a wall.
-        let parts = ((travel / MAX_TRAVEL).ceil() as usize).clamp(1, MAX_SUBSTEPS);
+        self.contact_arms().into_iter().any(|arm| {
+            let point = self.center_of_mass + arm;
+            point.x.abs() >= self.half_viewport.x - TOLERANCE
+                || point.y.abs() >= self.half_viewport.y - TOLERANCE
+        })
+    }
+
+    /// Keeps the distance to the top left corner, as the page does, unless a wall is in the way.
+    pub fn resize(&mut self, half_viewport: Vec2) {
+        let old = self.half_viewport;
+        self.center_of_mass += Vec2::new(old.x - half_viewport.x, half_viewport.y - old.y);
+        self.half_viewport = half_viewport;
+        let arms = self.contact_arms();
+        for normal in WALL_NORMALS {
+            for arm in arms {
+                let depth = -self.wall_distance(normal) - arm.dot(normal);
+                if depth > 0. {
+                    self.center_of_mass += normal * depth;
+                }
+            }
+        }
+    }
+
+    pub(super) fn move_between_walls(&mut self) -> bool {
+        let reach = self.reach();
+        let travel = (self.velocity.length() + reach * self.spin.abs()) * DT;
+        if self.clears_walls_by(reach + travel) {
+            self.coast(DT);
+            return false;
+        }
+        let substeps = ((travel / MAX_TRAVEL).ceil() as usize).clamp(1, MAX_SUBSTEPS);
         let mut touched = false;
-        for _ in 0..parts {
-            self.advance(DT / parts as f32);
-            touched |= self.resolve_contacts();
+        for _ in 0..substeps {
+            self.coast(DT / substeps as f32);
+            let arms = self.contact_arms();
+            for normal in WALL_NORMALS {
+                touched |= self.bounce_off_wall(normal, arms);
+            }
         }
         touched
     }
 
-    fn advance(&mut self, dt: f32) {
-        self.c += self.v * dt;
+    fn coast(&mut self, dt: f32) {
+        self.center_of_mass += self.velocity * dt;
         self.angle += self.spin * dt;
     }
 
-    fn radius(&self) -> f32 {
-        BODY_RADIUS + self.q.length()
+    fn reach(&self) -> f32 {
+        FOOT_DISTANCE + self.mass_offset.length()
     }
 
-    fn inside(&self, radius: f32) -> bool {
-        self.c.x.abs() + radius < self.half.x && self.c.y.abs() + radius < self.half.y
+    fn clears_walls_by(&self, distance: f32) -> bool {
+        self.center_of_mass.x.abs() + distance < self.half_viewport.x
+            && self.center_of_mass.y.abs() + distance < self.half_viewport.y
     }
 
-    fn arms(&self) -> [Vec2; CONTACT_POINTS.len()] {
-        let (s, c) = self.angle.sin_cos();
-        let axis = Vec2::new(c, s);
+    fn wall_distance(&self, normal: Vec2) -> f32 {
+        self.center_of_mass.dot(normal) + self.half_viewport.dot(normal).abs()
+    }
+
+    fn contact_arms(&self) -> Arms {
+        let (sin, cos) = self.angle.sin_cos();
+        let axis = Vec2::new(cos, sin);
         CONTACT_POINTS.map(|point| {
-            let r = point - self.q;
-            axis * r.x + axis.perp() * r.y
+            let local = point - self.mass_offset;
+            axis * local.x + axis.perpendicular() * local.y
         })
     }
 
-    pub fn touching(&self) -> bool {
-        if self.inside(self.radius()) {
-            return false;
-        }
-        self.arms().into_iter().any(|arm| {
-            let p = self.c + arm;
-            p.x.abs() >= self.half.x - CONTACT_EPS || p.y.abs() >= self.half.y - CONTACT_EPS
-        })
-    }
-
-    /// Preserve screen coordinates relative to top left. Report forced displacement.
-    pub fn resize(&mut self, half: Vec2) -> bool {
-        self.c += Vec2::new(self.half.x - half.x, half.y - self.half.y);
-        self.half = half;
-        let arms = self.arms();
-        let mut corrected = false;
-        for n in NORMALS {
-            for &arm in &arms {
-                let depth = -self.gap(n) - arm.dot(n);
-                if depth > 0. {
-                    self.c += n * depth;
-                    corrected = true;
-                }
-            }
-        }
-        corrected
-    }
-
-    fn gap(&self, n: Vec2) -> f32 {
-        self.c.dot(n) + self.half.dot(n).abs()
-    }
-
-    fn resolve_contacts(&mut self) -> bool {
-        let arms = self.arms();
-        let mut touched = false;
-        for n in NORMALS {
-            let gap = self.gap(n);
-            let mut depth = 0f32;
-            let mut points = [Contact::default(); CONTACT_POINTS.len()];
-            let mut count = 0;
-            for arm in arms {
-                let distance = gap + arm.dot(n);
-                if distance > CONTACT_EPS {
-                    continue;
-                }
-                depth = depth.max(-distance);
-                points[count] = Contact::new(self, arm, n);
-                count += 1;
-            }
-            if count == 0 {
+    fn bounce_off_wall(&mut self, normal: Vec2, arms: Arms) -> bool {
+        let wall_distance = self.wall_distance(normal);
+        let mut depth = 0f32;
+        let mut contacts = [None; CONTACT_POINTS.len()];
+        for (contact, arm) in contacts.iter_mut().zip(arms) {
+            let distance = wall_distance + arm.dot(normal);
+            if distance > TOLERANCE {
                 continue;
             }
-            touched = true;
-            self.c += n * depth.min(MAX_TRAVEL);
-            for _ in 0..SOLVER_PASSES {
-                for point in &mut points[..count] {
-                    point.solve(self, n);
-                }
+            depth = depth.max(-distance);
+            *contact = Some(Contact::new(self, arm, normal));
+        }
+        if contacts.iter().all(Option::is_none) {
+            return false;
+        }
+        self.center_of_mass += normal * depth.min(MAX_TRAVEL);
+        for _ in 0..SOLVER_PASSES {
+            for contact in contacts.iter_mut().flatten() {
+                contact.solve(self, normal);
             }
         }
-        touched
+        true
     }
 }
 
-/// Accumulated impulses for a single wall contact during this substep.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 struct Contact {
     arm: Vec2,
-    bounce: f32,
-    normal: f32,
-    friction: f32,
+    bounce_speed: f32,
+    normal_impulse: f32,
+    friction_impulse: f32,
 }
 
 impl Contact {
-    fn new(body: &Body, arm: Vec2, n: Vec2) -> Self {
-        let speed = body.velocity_at(arm).dot(n);
-        let bounce = if speed < -BOUNCE_THRESHOLD {
-            -RESTITUTION * speed
-        } else {
-            0.
-        };
+    fn new(body: &Body, arm: Vec2, normal: Vec2) -> Self {
+        let speed = body.velocity_at(arm).dot(normal);
+        let bounces = speed < -MIN_BOUNCE_SPEED;
         Self {
             arm,
-            bounce,
-            ..Self::default()
+            bounce_speed: if bounces { -RESTITUTION * speed } else { 0. },
+            normal_impulse: 0.,
+            friction_impulse: 0.,
         }
     }
 
-    fn solve(&mut self, body: &mut Body, n: Vec2) {
-        let effective_mass = |axis: Vec2| {
-            let lever = self.arm.cross(axis);
-            1. / (1. / body.mass + lever * lever / body.inertia)
-        };
-        let normal_mass = effective_mass(n);
-        let tangent = n.perp();
-        let tangent_mass = effective_mass(tangent);
-        let normal =
-            (self.normal + (self.bounce - body.velocity_at(self.arm).dot(n)) * normal_mass).max(0.);
-        body.impulse(body.c + self.arm, n * (normal - self.normal));
-        self.normal = normal;
+    fn solve(&mut self, body: &mut Body, normal: Vec2) {
+        let missing_speed = self.bounce_speed - body.velocity_at(self.arm).dot(normal);
+        let impulse = self.normal_impulse + missing_speed * self.effective_mass(body, normal);
+        let impulse = impulse.max(0.);
+        self.push(body, normal * (impulse - self.normal_impulse));
+        self.normal_impulse = impulse;
 
-        let limit = normal * FRICTION;
-        let friction = (self.friction - body.velocity_at(self.arm).dot(tangent) * tangent_mass)
-            .clamp(-limit, limit);
-        body.impulse(body.c + self.arm, tangent * (friction - self.friction));
-        self.friction = friction;
+        let tangent = normal.perpendicular();
+        let max_friction = self.normal_impulse * FRICTION;
+        let slip = body.velocity_at(self.arm).dot(tangent);
+        let impulse = self.friction_impulse - slip * self.effective_mass(body, tangent);
+        let impulse = impulse.clamp(-max_friction, max_friction);
+        self.push(body, tangent * (impulse - self.friction_impulse));
+        self.friction_impulse = impulse;
+    }
+
+    fn effective_mass(&self, body: &Body, axis: Vec2) -> f32 {
+        let lever = self.arm.cross(axis);
+        1. / (1. / body.mass + lever * lever / body.inertia)
+    }
+
+    fn push(&self, body: &mut Body, impulse: Vec2) {
+        body.apply_impulse(body.center_of_mass + self.arm, impulse);
     }
 }

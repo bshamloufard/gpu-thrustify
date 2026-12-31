@@ -1,50 +1,51 @@
+//! Flies all cases of a split and prints one flight per line. Verifies such lines from stdin.
 use std::{
     env,
-    io::{self, BufRead, Write},
+    error::Error,
+    fs,
+    io::{self, BufRead, BufWriter, Write},
 };
 use thrustify::{
-    flight::{self, Command, Flight},
-    physics::Body,
-    pilot::{observe, Pilot},
+    controller::Controller,
+    flight::{fly, idle_drift_px, Flight},
+    physics::Command,
+    pilot::Pilot,
     reference,
-    suite::{cases, groups, Split},
+    suite::{cases, family_counts, Split},
 };
 
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-enum Controller {
-    Off,
-    Reference,
-    Learned(Box<Pilot>),
-}
-
-impl Controller {
-    fn fresh(&self) -> impl FnMut(&Body, Command) -> Command + '_ {
-        let mut memory = match self {
-            Self::Learned(model) => model.initial,
-            _ => [0.; 32],
-        };
-        move |body, previous| match self {
-            Self::Off => [0.; 8],
-            Self::Reference => reference::request(body),
-            Self::Learned(model) => model.request(&observe(body.pose(), previous), &mut memory),
+fn main() -> Result<()> {
+    let mut args = env::args().skip(1);
+    let controller = args.next().ok_or("expected a controller or verify")?;
+    if controller == "verify" {
+        return verify();
+    }
+    let split = match args.next().as_deref() {
+        Some("dev") => Split::Dev,
+        Some("validation") => Split::Validation,
+        Some("stress") => Split::Stress,
+        Some("factorial") => Split::Factorial,
+        Some("final") => {
+            let mut key = String::new();
+            io::stdin().read_line(&mut key)?;
+            Split::Final(key.trim().parse()?)
+        }
+        _ => return Err("unknown benchmark split".into()),
+    };
+    match controller.as_str() {
+        "--groups" => println!("{}", serde_json::to_string(&family_counts(split))?),
+        "off" => fly_suite(split, || Controller::new(120, |_, _| Command::default()))?,
+        "reference" => fly_suite(split, || {
+            Controller::new(120, |body, _| reference::decide(body))
+        })?,
+        path => {
+            let pilot = Pilot::parse(&fs::read(path)?)?;
+            fly_suite(split, || pilot.controller())?;
         }
     }
-
-    fn evaluate(&self, split: Split, mut output: impl Write) -> Result<()> {
-        let (hz, prior) = match self {
-            Self::Learned(model) => (model.hz, model.prior),
-            _ => (120, [0.; 8]),
-        };
-        let drift = flight::idle(hz, self.fresh(), prior);
-        writeln!(output, "{}", serde_json::to_string(&drift)?)?;
-        for case in cases(split) {
-            let record = flight::run(case, hz, self.fresh(), prior);
-            serde_json::to_writer(&mut output, &record)?;
-            writeln!(output)?;
-        }
-        Ok(())
-    }
+    Ok(())
 }
 
 fn verify() -> Result<()> {
@@ -58,32 +59,13 @@ fn verify() -> Result<()> {
     Ok(())
 }
 
-fn main() -> Result<()> {
-    let mut args = env::args().skip(1);
-    let name = args.next().ok_or("expected a controller or verify")?;
-    if name == "verify" {
-        return verify();
+fn fly_suite<'a>(split: Split, new_controller: impl Fn() -> Controller<'a>) -> Result<()> {
+    let mut output = BufWriter::new(io::stdout().lock());
+    let drift_px = idle_drift_px(new_controller());
+    writeln!(output, "{}", serde_json::to_string(&drift_px)?)?;
+    for case in cases(split) {
+        let flight = fly(case, new_controller());
+        writeln!(output, "{}", serde_json::to_string(&flight)?)?;
     }
-    let split = match args.next().as_deref() {
-        Some("dev") => Split::Dev,
-        Some("validation") => Split::Validation,
-        Some("stress") => Split::Stress,
-        Some("factorial") => Split::Factorial,
-        Some("final") => {
-            let mut seed = String::new();
-            io::stdin().read_line(&mut seed)?;
-            Split::Final(seed.trim().parse()?)
-        }
-        _ => return Err("unknown benchmark split".into()),
-    };
-    let controller = match name.as_str() {
-        "--groups" => {
-            println!("{}", serde_json::to_string(&groups(split))?);
-            return Ok(());
-        }
-        "off" => Controller::Off,
-        "reference" => Controller::Reference,
-        path => Controller::Learned(Box::new(Pilot::parse(&std::fs::read(path)?)?)),
-    };
-    controller.evaluate(split, io::BufWriter::new(io::stdout().lock()))
+    Ok(())
 }

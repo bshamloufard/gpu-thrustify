@@ -1,81 +1,96 @@
-// The binary contains the header followed by signed weights in PyTorch GRUCell order.
+const OBSERVATIONS = 15;
+const JETS = 8;
+const HEADER_BYTES = 6;
+
+/** Turns models/mirror.bin into a module like models/micro.mjs. */
 export function decode(bytes) {
   const [m, g, version, hz, width, scale] = bytes;
   const gates = 3 * width;
-  const count = gates * (15 + width + 2) + 8 * (width + 1);
+  const weightCount = gates * (OBSERVATIONS + width + 2) + JETS * (width + 1);
   if (
-    m !== 77 ||
-    g !== 71 ||
+    String.fromCharCode(m, g) !== "MG" ||
     version !== 1 ||
     hz !== 60 ||
     !width ||
     !scale ||
-    bytes.length !== count + 6
+    bytes.length !== HEADER_BYTES + weightCount
   ) {
     throw new Error("Invalid mirrored GRU");
   }
-  const packed = new Int8Array(bytes.buffer, bytes.byteOffset + 6, count);
-  const weights = Float32Array.from(packed, (value) => value / scale);
-  let offset = 0;
-  function take(n) {
-    const start = offset;
-    offset += n;
-    return weights.subarray(start, offset);
+  let offset = HEADER_BYTES;
+  function read(count) {
+    const integers = new Int8Array(bytes.buffer, bytes.byteOffset + offset, count);
+    offset += count;
+    return Float32Array.from(integers, (value) => value / scale);
   }
-  const input = take(gates * 15),
-    recurrent = take(gates * width);
-  const inputBias = take(gates),
-    recurrentBias = take(gates);
-  const output = take(width * 8),
-    outputBias = take(8);
+  // PyTorch stores the weights of both GRU layers before their biases.
+  const inputWeights = read(gates * OBSERVATIONS);
+  const recurrentWeights = read(gates * width);
+  const network = {
+    width,
+    input: { weights: inputWeights, bias: read(gates) },
+    recurrent: { weights: recurrentWeights, bias: read(gates) },
+    output: { weights: read(JETS * width), bias: read(JETS) },
+  };
+  return { hz, default: () => createPilot(network) };
+}
 
-  function branch() {
-    const h = new Float32Array(width);
-    const x = new Float64Array(gates),
-      r = new Float64Array(gates),
-      logits = new Float64Array(8);
-    return (obs) => {
-      affine(x, obs, input, inputBias);
-      affine(r, h, recurrent, recurrentBias);
-      for (let i = 0; i < width; i++) {
-        const reset = sigmoid(x[i] + r[i]);
-        const keep = sigmoid(x[i + width] + r[i + width]);
-        const candidate = Math.tanh(x[i + 2 * width] + reset * r[i + 2 * width]);
-        h[i] = candidate * (1 - keep) + h[i] * keep;
-      }
-      affine(logits, h, output, outputBias);
-      return logits;
-    };
+/** Averages the logits for the button and for its mirror image. */
+function createPilot(network) {
+  const original = new Gru(network);
+  const mirrored = new Gru(network);
+  return (pose, lastCommand) => {
+    const [x, y, vx, vy, angle, spin] = pose;
+    const mirroredPose = [-x, y, -vx, vy, -angle, -spin];
+    const mirroredLastCommand = lastCommand.map((_, i) => lastCommand[i ^ 1]);
+    const logits = original.advance(observe(pose, lastCommand));
+    const mirroredLogits = mirrored.advance(observe(mirroredPose, mirroredLastCommand));
+    return logits.map((value, i) => (1 + Math.tanh((value + mirroredLogits[i ^ 1]) / 2)) / 2);
+  };
+}
+
+function observe([x, y, vx, vy, angle, spin], lastCommand) {
+  return [
+    Math.asinh(-x / 0.02),
+    Math.asinh(-y / 0.02),
+    Math.asinh(vx / 0.25),
+    Math.asinh(vy / 0.25),
+    Math.sin(angle),
+    Math.cos(angle),
+    Math.asinh(spin / 2),
+    ...lastCommand,
+  ];
+}
+
+class Gru {
+  constructor(network) {
+    this.network = network;
+    this.memory = new Float32Array(network.width);
   }
 
-  function create() {
-    const left = branch(),
-      right = branch();
-    return ([x, y, u, v, angle, spin], previous) => {
-      const a = Math.asinh(-x / 0.02),
-        b = Math.asinh(-y / 0.02);
-      const c = Math.asinh(u / 0.25),
-        d = Math.asinh(v / 0.25);
-      const s = Math.sin(angle),
-        t = Math.cos(angle),
-        w = Math.asinh(spin / 2);
-      const l = left([a, b, c, d, s, t, w, ...previous]);
-      const r = right([-a, b, -c, d, -s, t, -w, ...previous.map((_, i) => previous[i ^ 1])]);
-      return l.map((value, i) => (1 + Math.tanh((value + r[i ^ 1]) / 2)) / 2);
-    };
+  advance(observation) {
+    const { width, input, recurrent, output } = this.network;
+    const x = affine(input, observation);
+    const h = affine(recurrent, this.memory);
+    for (let i = 0; i < width; i++) {
+      const reset = sigmoid(x[i] + h[i]);
+      const keep = sigmoid(x[i + width] + h[i + width]);
+      const candidate = Math.tanh(x[i + 2 * width] + reset * h[i + 2 * width]);
+      this.memory[i] = candidate * (1 - keep) + this.memory[i] * keep;
+    }
+    return affine(output, this.memory);
   }
-  return { hz, default: create };
+}
+
+function affine({ weights, bias }, input) {
+  const output = Float64Array.from(bias);
+  let k = 0;
+  for (let row = 0; row < output.length; row++) {
+    for (const value of input) output[row] += weights[k++] * value;
+  }
+  return output;
 }
 
 function sigmoid(x) {
   return 1 / (1 + Math.exp(-x));
-}
-
-function affine(output, input, weights, bias) {
-  let k = 0;
-  for (let i = 0; i < output.length; i++) {
-    let sum = bias[i];
-    for (const value of input) sum += weights[k++] * value;
-    output[i] = sum;
-  }
 }

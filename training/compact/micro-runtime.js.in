@@ -10,7 +10,7 @@ export default()=>([x,y,u,v,a,w],p)=>{
             X.push(1);
             while(n--){
                 let z=0;
-                for(let x of X)z+=x*($WEIGHTS.charCodeAt(j++)-79);
+                for(let x of X)z+=x*($WEIGHTS.charCodeAt(j++)-$ZERO);
                 b.push(z/$SCALE)
             }
             return b

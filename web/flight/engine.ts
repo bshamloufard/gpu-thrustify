@@ -1,148 +1,112 @@
-import { asset } from "./assets";
+import type { Point, Size } from "../geometry";
+import type { EncodedAction } from "./actions";
+import { assetUrl } from "./assets";
+import { CraftState } from "./state";
+import { DEADLINE_TICKS } from "./units";
+import { loadWeights } from "./weights";
 
-declare const MODEL_ID: string;
-export const model = MODEL_ID;
-export const HZ = 240;
-export const CONTROL_HZ = 60;
-export const CONTROL_STEPS = HZ / CONTROL_HZ;
-export const DEADLINE = 5 * HZ;
-export const DT = 1000 / HZ;
-export const PX = 144;
-
-export const enum Weight {
-  InitialMemory = 1 + 4968,
-  InitialRequests = InitialMemory + 32,
-  End = InitialRequests + 8,
-}
-
-export function checkWeights(weights: Float32Array) {
-  if (
-    weights.length !== Weight.End ||
-    ![60, 120].includes(weights[0]) ||
-    !weights.every(Number.isFinite)
-  ) {
-    throw new Error("Invalid pilot export");
-  }
-}
-
-// Layout of the fixed-size buffer from browser::read.
-export const enum Field {
-  X,
-  Y,
-  Angle,
-  VelocityX,
-  VelocityY,
-  Spin,
-  Powered,
-  Held,
-  Contact,
-  Gravity,
-  Broken,
-  Tick,
-  Ball,
-  BallX,
-  BallY,
-  Boundary,
-  Requested = 16,
-  Hidden = 24,
-  End = 56,
-}
-
-// Both hand grips and point loads use local coordinates in button widths.
-export function clampToButton(x: number, y: number) {
-  return { x: Math.max(-0.5, Math.min(0.5, x)), y: Math.max(-1 / 6, Math.min(1 / 6, y)) };
-}
-
-export type Load = { x: number; y: number; mass: number };
-
-export type Command =
-  | [Kind.Power | Kind.Gravity | Kind.Release]
-  | [Kind.Mask, broken: number]
-  | [Kind.Load, x: number, y: number, mass: number]
-  | [Kind.Grab, x: number, y: number, gripX: number, gripY: number]
-  | [Kind.Resize, width: number, height: number]
-  | [Kind.Throw | Kind.Fling, vx: number, vy: number]
-  | [Kind.Shot, x: number, y: number, vx: number, vy: number];
-
-export type Send = (command: Command, time?: number) => void;
-export type Action = [tick: number, kind: Kind, x: number, y: number, z: number, w: number];
-export type History = {
-  v: 1;
-  model: string;
-  w: number;
-  h: number;
-  until: number;
-  observed?: number[];
-  events: Action[];
-};
-
-// Stable action codes shared with the Wasm bridge and version 1 recordings.
-export const enum Kind {
-  Power = 0,
-  Gravity = 1,
-  Mask = 2,
-  Load = 3,
-  Grab = 4,
-  Release = 5,
-  Resize = 6,
-  LegacyShot = 7,
-  Throw = 8,
-  Shot = 9,
-  Fling = 10,
-}
-
-export function grabbedAfter(kind: Kind, grabbed: boolean) {
-  if (kind === Kind.Grab) return true;
-  if (kind === Kind.Release || kind === Kind.Fling) return false;
-  return grabbed;
-}
-
-export type Flight = {
+/** What src/browser.rs exports. Results are addresses in its memory. */
+export type FlightModule = {
   memory: WebAssembly.Memory;
   weights(): number;
-  init(w: number, h: number): void;
-  event(kind: number, x: number, y: number, z: number, w: number): void;
+  init(width: number, height: number): void;
+  event(...action: EncodedAction): void;
   aim(x: number, y: number, vx: number, vy: number): number;
-  step(n: number): void;
+  step(ticks: number): void;
   read(): number;
   packet(): number;
-  crowd(n: number): void;
-  scatter(i: number): void;
-  crowd_step(n: number): number;
-  trial(mask: number): number;
+  crowd(count: number): void;
+  scatter(index: number): void;
+  crowd_step(ticks: number): number;
+  trial(brokenJets: number): Verdict;
   race_start(x: number, y: number, vx: number, vy: number): void;
   compare_step(): void;
   fork(): void;
   replay(): number;
 };
 
-export function view(wasm: Flight, offset: number, n: number) {
-  return new Float32Array(wasm.memory.buffer, offset, n);
+export const enum Verdict {
+  Missed,
+  Recovered,
+  Possible,
+  Impossible,
 }
 
-// This view aliases the Wasm packet. Copy values that must survive the next read.
-export function readState(wasm: Flight) {
-  return view(wasm, wasm.read(), Field.End);
+export type ShotPath = { points: Point[]; hits: boolean };
+
+const POSES_LENGTH = 3 * (DEADLINE_TICKS + 1);
+
+export function floats(module: FlightModule, address: number, length: number) {
+  return new Float32Array(module.memory.buffer, address, length);
 }
 
-export async function loadWeights() {
-  const response = await fetch(asset("pilot.bin"));
-  const bytes = await response.arrayBuffer();
-  const weights = new Float32Array(bytes);
-  checkWeights(weights);
-  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (n) =>
-    n.toString(16).padStart(2, "0"),
-  ).join("");
-  if (!hash.startsWith(model)) throw Error("Model version mismatch");
-  return weights;
-}
+export class Engine {
+  static async load() {
+    const [{ instance }, weights] = await Promise.all([
+      WebAssembly.instantiateStreaming(fetch(assetUrl("flight.wasm"))),
+      loadWeights(),
+    ]);
+    return new Engine(instance.exports as FlightModule, weights);
+  }
 
-export async function load() {
-  const [{ instance }, weights] = await Promise.all([
-    WebAssembly.instantiateStreaming(fetch(asset("flight.wasm"))),
-    loadWeights(),
-  ]);
-  const wasm = instance.exports as unknown as Flight;
-  view(wasm, wasm.weights(), Weight.End).set(weights);
-  return { wasm, weights };
+  constructor(
+    readonly module: FlightModule,
+    readonly weights: Float32Array<ArrayBuffer>,
+  ) {
+    floats(module, module.weights(), weights.length).set(weights);
+  }
+
+  start({ width, height }: Size) {
+    this.module.init(width, height);
+  }
+
+  apply(action: EncodedAction) {
+    this.module.event(...action);
+  }
+
+  step(ticks: number) {
+    this.module.step(ticks);
+  }
+
+  /** The state lives in Wasm memory and changes with the next read. Copy what has to stay. */
+  read() {
+    return new CraftState(floats(this.module, this.module.read(), CraftState.LENGTH));
+  }
+
+  returnToRelease() {
+    this.module.fork();
+  }
+
+  predictShot(from: Point, velocity: Point): ShotPath | undefined {
+    const address = this.module.aim(from.x, from.y, velocity.x, velocity.y);
+    if (!address) return;
+    const [length, hits] = floats(this.module, address, 2);
+    const coordinates = floats(this.module, address + 8, 2 * length);
+    const points = Array.from({ length }, (_, tick) => {
+      return { x: coordinates[2 * tick], y: coordinates[2 * tick + 1] };
+    });
+    return { points, hits: hits === 1 };
+  }
+
+  launchPoint(near: Point) {
+    return this.predictShot(near, { x: 0, y: 0 })?.points[0];
+  }
+
+  startRace(from: Point, velocity: Point) {
+    this.module.race_start(from.x, from.y, velocity.x, velocity.y);
+  }
+
+  stepWith(command: ArrayLike<number>) {
+    floats(this.module, this.module.packet(), command.length).set(command);
+    this.module.compare_step();
+  }
+
+  tryBrokenJets(brokenJets: number) {
+    const verdict = this.module.trial(brokenJets);
+    const address = this.module.replay();
+    const poses = floats(this.module, address, POSES_LENGTH).slice();
+    if (verdict !== Verdict.Possible) return { verdict, poses };
+    const rescue = floats(this.module, address + poses.byteLength, POSES_LENGTH).slice();
+    return { verdict, poses, rescue };
+  }
 }

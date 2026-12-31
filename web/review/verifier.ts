@@ -1,50 +1,58 @@
-import { Field, type Flight, load, readState, view } from "../flight/engine";
-import { parse, restore } from "../flight/replay";
-import { MASK_COUNT, releaseState, tileMask } from "../gpu/layout";
-import { type Reply, Result, TRACK_SIZE } from "./protocol";
+import { encode, Kind } from "../flight/actions";
+import { Engine } from "../flight/engine";
+import { TILE_COUNT, brokenJetsAt } from "../flight/failure-grid";
+import { Recording } from "../flight/recording";
+import { poseAt, Tape } from "../flight/tape";
+import { DEADLINE_TICKS } from "../flight/units";
+import { type Reply, type Request, TICKS_PER_POSE, type Trial } from "./protocol";
 
-const runtime = load();
-function send(message: Reply) {
-  self.postMessage(message);
-}
+const loadingEngine = Engine.load();
 
-function verifyAll(wasm: Flight, recording: string) {
-  const { mask, ...setup } = restore(wasm, parse(recording));
-  wasm.fork();
-  const state = readState(wasm);
-  send({
-    original: mask,
-    world: {
-      ...releaseState(state),
-      ...setup,
-      x: state[Field.X],
-      y: state[Field.Y],
-      angle: state[Field.Angle],
-      vx: state[Field.VelocityX],
-      vy: state[Field.VelocityY],
-      spin: state[Field.Spin],
-    },
-  });
-  for (let index = 0; index < MASK_COUNT; index++) {
-    const mask = tileMask(index);
-    send({ i: index, mask, result: wasm.trial(mask) });
-  }
-  send({ done: true });
-}
-
-function verifyOne(wasm: Flight, selected: number) {
-  const result = wasm.trial(selected);
-  const tracks = result === Result.Loss ? 2 : 1;
-  const path = view(wasm, wasm.replay(), TRACK_SIZE * tracks).slice();
-  send({ selected, result, path });
-}
-
-self.onmessage = async ({ data }: MessageEvent<string | number>) => {
+self.onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
-    const { wasm } = await runtime;
-    if (typeof data === "string") verifyAll(wasm, data);
-    else verifyOne(wasm, data);
+    if ("recording" in data) {
+      verify(await loadingEngine, data.recording);
+    } else {
+      const trial = flyTrial(await loadingEngine, data.brokenJets);
+      reply({ type: "trial", trial }, trial.states);
+    }
   } catch (error) {
-    send({ error: String(error) });
+    reply({ type: "failed", message: error instanceof Error ? error.message : String(error) });
   }
 };
+
+function reply(message: Reply, ...transfer: Float32Array<ArrayBuffer>[]) {
+  self.postMessage(message, { transfer: transfer.map(({ buffer }) => buffer) });
+}
+
+function verify(engine: Engine, recording: string) {
+  const { size, load, brokenJets } = Recording.parse(recording).replay(engine);
+  const trial = flyTrial(engine, brokenJets);
+  reply({ type: "opened", size, load, trial }, trial.states);
+  for (let index = 0; index < TILE_COUNT; index++) {
+    const { verdict, poses } = engine.tryBrokenJets(brokenJetsAt(index));
+    const shown = thinOut(poses);
+    reply({ type: "outcome", index, verdict, poses: shown }, shown);
+  }
+  reply({ type: "done" });
+}
+
+/** The verdict only comes with poses, so fly it again to record thrust and memory as well. */
+function flyTrial(engine: Engine, brokenJets: number): Trial {
+  const { verdict, poses, rescue } = engine.tryBrokenJets(brokenJets);
+  const tape = Tape.ofTicks(DEADLINE_TICKS);
+  engine.returnToRelease();
+  engine.apply(encode({ kind: Kind.BreakJets, brokenJets }));
+  for (let tick = 0; tick <= DEADLINE_TICKS; tick++) {
+    if (tick) engine.step(1);
+    const state = engine.read();
+    const { x, y } = poseAt(poses, tick);
+    if (state.x !== x || state.y !== y) throw new Error("Replay differs from the verified trial");
+    tape.record(tick, state);
+  }
+  return { brokenJets, verdict, states: tape.values, rescue };
+}
+
+function thinOut(poses: Float32Array) {
+  return poses.filter((_, i) => i % (3 * TICKS_PER_POSE) < 3);
+}

@@ -1,151 +1,70 @@
-import { type Flight, PX, view } from "../flight/engine";
+import { smooth } from "../animation";
+import { type Context, drawSquare } from "../drawing/marks";
+import { palette } from "../drawing/palette";
+import type { ShotPath } from "../flight/engine";
+import { BUTTON_WIDTH, fromPixels, toPixels } from "../flight/units";
+import { clamp, distanceBetween, type Point, type Size } from "../geometry";
 
-export type Point = { x: number; y: number };
+const BALL_RADIUS = 9;
+const MAX_SHOT_SPEED = 12;
+
 export type Shot = {
   from: Point;
   velocity: Point;
-  pull?: { power: number; limit: number };
+  pullPx?: Point;
 };
-const red = "#e93218";
-const radius = 9;
-const maxSpeed = 12;
-const turn = 2 * Math.PI;
 
-export function pull(from: Point, handle: Point, slop: number): Shot {
-  const x = from.x - handle.x;
-  const y = from.y - handle.y;
+export function pullShot(from: Point, hand: Point, slop: number, stage: Size): Shot {
+  const { x, y } = toPixels({ x: hand.x - from.x, y: hand.y - from.y });
   const distance = Math.hypot(x, y);
   if (distance <= slop) return { from, velocity: { x: 0, y: 0 } };
-  const v = visualViewport;
-  const shortSide = Math.min(v?.width ?? innerWidth, v?.height ?? innerHeight);
-  const limit = Math.min(120, Math.max(80, Math.round(shortSide / 4)));
-  const power = Math.min(1, (distance * PX) / limit);
-  const scale = (maxSpeed * power) / distance;
+  const longest = clamp(Math.round(Math.min(stage.width, stage.height) / 4), 80, 120);
+  const share = Math.min(distance, longest) / distance;
+  const speed = (MAX_SHOT_SPEED * share) / longest;
   return {
     from,
-    velocity: { x: x * scale, y: y * scale },
-    pull: { power, limit },
+    velocity: { x: -x * speed, y: y * speed },
+    pullPx: { x: x * share, y: y * share },
   };
 }
 
-export function keyboardShot(target: Point): Shot {
-  const from = {
-    x: (-0.32 * (visualViewport?.width ?? innerWidth)) / PX,
-    y: (-0.32 * (visualViewport?.height ?? innerHeight)) / PX,
-  };
+export function shotAt(target: Point, stage: Size): Shot {
+  const from = fromPixels({ x: -0.32 * stage.width, y: 0.32 * stage.height });
   const x = target.x - from.x;
   const y = target.y - from.y;
-  const scale = maxSpeed / Math.max(0.1, Math.hypot(x, y));
-  return { from, velocity: { x: x * scale, y: y * scale } };
+  const speed = MAX_SHOT_SPEED / Math.max(0.1, Math.hypot(x, y));
+  return { from, velocity: { x: x * speed, y: y * speed } };
 }
 
-export function launchPoint(wasm: Flight, from: Point) {
-  const address = wasm.aim(from.x, from.y, 0, 0);
-  if (!address) return;
-  const [, , x, y] = view(wasm, address, 4);
-  return { x, y };
-}
-
-function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  ctx.beginPath();
-  ctx.arc(x * PX, -y * PX, r, 0, turn);
-}
-
-export function drawBall(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  circle(ctx, x, y, radius);
-  ctx.fillStyle = red;
+export function drawBall(ctx: Context, center: Point, size = 1) {
+  circle(ctx, center, BALL_RADIUS * size);
+  ctx.fillStyle = palette.you;
   ctx.fill();
 }
 
-function drawPower(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  velocity: Point,
-  power: number,
-  limit: number,
-) {
-  const full = power === 1;
-  const length = limit * power;
-  const angle = Math.atan2(velocity.y, -velocity.x);
-
-  // The end tick stays fixed while the handle fills the available distance.
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angle);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "#c5c5c5";
-  ctx.beginPath();
-  ctx.moveTo(length, 0);
-  ctx.lineTo(limit, 0);
-  ctx.moveTo(limit, -6);
-  ctx.lineTo(limit, 6);
+export function drawPath(ctx: Context, path: ShotPath, speed: number, age: number) {
+  const { points, hits } = path;
+  const last = points.length - 1;
+  const end = points[last];
+  const stride = Math.max(4, Math.ceil(14 / speed));
+  const shown = last * smooth(age / 0.25);
+  ctx.fillStyle = palette.you;
+  for (let tick = stride; tick < shown; tick += stride) {
+    const pxFromStart = distanceBetween(points[tick], points[0]) * BUTTON_WIDTH;
+    const pxFromEnd = distanceBetween(points[tick], end) * BUTTON_WIDTH;
+    if (pxFromStart < 14 || (hits && pxFromEnd < BALL_RADIUS + 3)) continue;
+    const { x, y } = toPixels(points[tick]);
+    drawSquare(ctx, x, y, 4 - (hits ? 1.5 : 3) * (tick / last));
+  }
+  if (!hits || shown < last) return;
+  circle(ctx, end, BALL_RADIUS - 0.5);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = palette.you;
   ctx.stroke();
-  ctx.lineWidth = 1.5 + 2 * power;
-  ctx.strokeStyle = red;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(length, 0);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(length, 0, 5, 0, turn);
-  ctx.fillStyle = full ? red : "white";
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-
-  // Keep the reading beside the origin, clear of the pull and the flight path.
-  const dx = -36 * Math.sin(angle);
-  const dy = 31 * Math.cos(angle);
-  const edgeX = (visualViewport?.width ?? innerWidth) / 2 - 22;
-  const edgeY = (visualViewport?.height ?? innerHeight) / 2 - 12;
-  const flip = Math.abs(cx + dx) > edgeX || Math.abs(cy + dy) > edgeY;
-  const x = Math.max(-edgeX, Math.min(edgeX, cx + (flip ? -dx : dx)));
-  const y = Math.max(-edgeY, Math.min(edgeY, cy + (flip ? -dy : dy)));
-  const label = full ? "MAX" : Math.min(99, Math.round(power * 100)) + "%";
-  ctx.font = "bold 14px system-ui";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = "white";
-  ctx.strokeText(label, x, y);
-  ctx.fillStyle = full ? "#da280e" : "#191919";
-  ctx.fillText(label, x, y);
 }
 
-export function drawAim(ctx: CanvasRenderingContext2D, wasm: Flight, shot: Shot) {
-  const { from, velocity, pull } = shot;
-  const address = wasm.aim(from.x, from.y, velocity.x, velocity.y);
-  if (!address) return;
-  const [count, hit] = view(wasm, address, 2);
-  const path = view(wasm, address + 8, 2 * count);
-  const end = path.length - 2;
-  const speed = Math.hypot(velocity.x, velocity.y);
-
-  ctx.save();
-  if (pull) {
-    drawPower(ctx, path[0] * PX, -path[1] * PX, velocity, pull.power, pull.limit);
-  }
-  if (end > 0) {
-    // Equal time spacing shows speed, including the loss after a bank.
-    const stride = 2 * Math.max(4, Math.ceil(14 / speed));
-    ctx.fillStyle = red;
-    for (let i = stride; i < end; i += stride) {
-      if (Math.hypot(path[i] - path[0], path[i + 1] - path[1]) * PX < 14) continue;
-      if (hit && Math.hypot(path[i] - path[end], path[i + 1] - path[end + 1]) * PX < 13) continue;
-      ctx.globalAlpha = 0.8 - ((hit ? 0.38 : 0.74) * i) / end;
-      circle(ctx, path[i], path[i + 1], 1.65);
-      ctx.fill();
-    }
-    if (hit) {
-      ctx.globalAlpha = 0.7;
-      circle(ctx, path[end], path[end + 1], radius);
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = red;
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-  drawBall(ctx, path[0], path[1]);
+function circle(ctx: Context, center: Point, radius: number) {
+  const { x, y } = toPixels(center);
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(0, radius), 0, 2 * Math.PI);
 }

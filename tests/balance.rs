@@ -1,33 +1,51 @@
-use thrustify::balance::{equilibrium, no_lift};
-use thrustify::physics::{Body, Load, Vec2, HALF_HEIGHT, HZ};
-use thrustify::score::Score;
+use thrustify::{
+    balance::{hover_margins, no_lift},
+    physics::{Body, Load, Vec2, GRAVITY, HALF_HEIGHT, HALF_WIDTH, TICKS_PER_SECOND},
+    score::Score,
+};
 
-#[test]
-fn check_all_masks_at_load_extremes() {
-    for x in [-0.5, 0.5] {
+const ALL_JETS: u8 = 0b1111_1111;
+
+/// The heaviest load at every extreme position under both gravities.
+fn loaded_bodies() -> Vec<Body> {
+    let mut bodies = vec![];
+    for x in [-HALF_WIDTH, HALF_WIDTH] {
         for y in [-HALF_HEIGHT, 0., HALF_HEIGHT] {
-            for gravity in [-5., 5.] {
+            for gravity in [-GRAVITY, GRAVITY] {
                 let mut body = Body {
                     gravity,
                     ..Body::default()
                 };
                 body.set_load(Load {
-                    at: Vec2::new(x, y),
                     mass: 0.25,
+                    position: Vec2::new(x, y),
                 });
-                for broken in 0..=255 {
-                    body.broken = broken;
-                    if let Some(margins) = equilibrium(&body) {
-                        assert!(!no_lift(&body));
-                        for bound in margins.negative.into_iter().chain(margins.positive) {
-                            assert!(bound.is_finite() && bound >= 0.);
-                        }
-                    } else {
-                        assert!(broken.count_ones() >= 2);
-                    }
-                    if broken == 255 {
-                        assert!(no_lift(&body));
-                    }
+                bodies.push(body);
+            }
+        }
+    }
+    bodies
+}
+
+#[test]
+fn no_single_loss_prevents_a_hover() {
+    for mut body in loaded_bodies() {
+        for jet in 0..8 {
+            body.broken_jets = 1 << jet;
+            assert!(hover_margins(&body).is_some());
+        }
+    }
+}
+
+#[test]
+fn a_possible_hover_has_finite_margins_and_excludes_no_lift() {
+    for mut body in loaded_bodies() {
+        for broken_jets in 0..=ALL_JETS {
+            body.broken_jets = broken_jets;
+            if let Some(margins) = hover_margins(&body) {
+                assert!(!no_lift(&body));
+                for margin in margins.negative.into_iter().chain(margins.positive) {
+                    assert!(margin.is_finite() && margin >= 0.);
                 }
             }
         }
@@ -35,60 +53,76 @@ fn check_all_masks_at_load_extremes() {
 }
 
 #[test]
-fn vertical_pair_has_no_horizontal_margin() {
-    let body = Body {
-        broken: 0b1111_1100,
-        ..Body::default()
-    };
-    let margin = equilibrium(&body).unwrap();
-    assert_eq!(margin.negative, [0., 5., 2.5]);
-    assert_eq!(margin.positive, [0., 11., 2.5]);
-    let one = Body {
-        broken: 0b1111_1110,
-        ..body
-    };
-    assert!(equilibrium(&one).is_none());
-    assert!(!no_lift(&one));
-    let wrong_way = Body { gravity: 5., ..one };
-    assert!(no_lift(&wrong_way));
+fn no_jets_give_no_lift() {
+    for mut body in loaded_bodies() {
+        body.broken_jets = ALL_JETS;
+        assert!(no_lift(&body));
+    }
 }
 
 #[test]
-fn static_infeasibility_can_still_allow_a_one_second_hold() {
-    // Two upper diagonals deliver eight vertical units. The small deficit
-    // decelerates a legal upward velocity into a legal downward velocity.
+fn the_two_lifts_alone_have_no_horizontal_margin() {
+    let body = Body {
+        broken_jets: 0b1111_1100,
+        ..Body::default()
+    };
+    let margins = hover_margins(&body).unwrap();
+    assert_eq!(margins.negative, [0., 5., 2.5]);
+    assert_eq!(margins.positive, [0., 11., 2.5]);
+}
+
+#[test]
+fn a_single_lift_has_no_equilibrium_but_only_the_wrong_gravity_excludes_a_hold() {
+    let body = Body {
+        broken_jets: 0b1111_1110,
+        ..Body::default()
+    };
+    assert!(hover_margins(&body).is_none());
+    assert!(!no_lift(&body));
+    let reversed = Body {
+        gravity: GRAVITY,
+        ..body
+    };
+    assert!(no_lift(&reversed));
+}
+
+#[test]
+fn a_hold_can_succeed_without_equilibrium() {
+    // The two upper diagonals almost carry the load. In one second the allowed upward speed at the
+    // start turns into the allowed downward speed.
     let mut body = Body {
-        broken: 0b0011_1111,
-        v: Vec2::new(0., 0.0063),
+        broken_jets: 0b0011_1111,
+        velocity: Vec2::new(0., 0.0063),
         ..Body::default()
     };
     body.set_load(Load {
         mass: 0.604,
-        at: Vec2::default(),
+        position: Vec2::default(),
     });
-    assert!(equilibrium(&body).is_none());
+    assert!(hover_margins(&body).is_none());
     assert!(!no_lift(&body));
+
     let mut score = Score::new(body.pose(), false);
-    let throttle = [0., 0., 0., 0., 0., 0., 1., 1.];
-    for _ in 0..HZ {
-        let hit = body.step(throttle, None);
-        score.step(body.pose(), hit, throttle);
+    let command = [0., 0., 0., 0., 0., 0., 1., 1.];
+    for _ in 0..TICKS_PER_SECOND {
+        let contact = body.step(command, None);
+        score.step(body.pose(), contact, command);
     }
     assert!(score.finish().success);
 }
 
 #[test]
-fn certificate_is_withheld_outside_its_numeric_domain() {
-    let mut body = Body {
-        broken: 255,
+fn no_lift_is_only_claimed_where_the_proof_holds() {
+    let body = Body {
+        broken_jets: ALL_JETS,
         ..Body::default()
     };
     assert!(no_lift(&body));
-    body.gravity = 0.;
-    assert!(!no_lift(&body));
-    body.gravity = -5.;
-    body.mass = 2.1;
-    assert!(!no_lift(&body));
-    body.mass = f32::NAN;
-    assert!(!no_lift(&body));
+    assert!(!no_lift(&Body {
+        gravity: 0.,
+        ..body
+    }));
+    for mass in [2.1, f32::NAN] {
+        assert!(!no_lift(&Body { mass, ..body }));
+    }
 }

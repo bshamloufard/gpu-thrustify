@@ -1,18 +1,22 @@
 import { readFileSync } from "node:fs";
-const { instance } = await WebAssembly.instantiate(
-  readFileSync("target/wasm32-unknown-unknown/release/thrustify.wasm"),
-);
+
+const MODULE = "target/wasm32-unknown-unknown/release/thrustify.wasm";
+const INPUTS = 15 + 32;
+const OUTPUTS = 8 + 32;
+
+const { instance } = await WebAssembly.instantiate(readFileSync(MODULE));
 const wasm = instance.exports;
-new Uint8Array(wasm.memory.buffer, wasm.weights(), 20036).set(
-  readFileSync(process.argv[2]),
-);
+const pilot = readFileSync(process.argv[2]);
+new Uint8Array(wasm.memory.buffer, wasm.weights(), pilot.length).set(pilot);
 wasm.init(800, 600);
-const packet = new Float32Array(wasm.memory.buffer, wasm.packet(), 47);
-const input = new Float32Array(new Uint8Array(readFileSync(0)).buffer);
-const output = new Float32Array((input.length / 47) * 40);
-for (let i = 0; i < input.length / 47; i++) {
-  packet.set(input.subarray(i * 47, i * 47 + 47));
+
+const packet = new Float32Array(wasm.memory.buffer, wasm.packet(), INPUTS);
+const inputs = new Float32Array(new Uint8Array(readFileSync(0)).buffer);
+const samples = inputs.length / INPUTS;
+const outputs = new Float32Array(samples * OUTPUTS);
+for (let i = 0; i < samples; i++) {
+  packet.set(inputs.subarray(i * INPUTS, (i + 1) * INPUTS));
   wasm.parity();
-  output.set(packet.subarray(0, 40), i * 40);
+  outputs.set(packet.subarray(0, OUTPUTS), i * OUTPUTS);
 }
-process.stdout.write(Buffer.from(output.buffer));
+process.stdout.write(Buffer.from(outputs.buffer));

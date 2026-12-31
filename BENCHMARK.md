@@ -6,7 +6,7 @@
 
 ## What improved
 
-The comparison uses the deployed [site](https://b3n.ai/thrustify) binaries locally. Its model, source archive, worker, client JS, CSS and WGSL matched the checked-out source or build. The compiled Wasm differed, so this comparison uses the downloaded Wasm directly. The local branch `local/m1-pro-bench` enables the optional implementation with `THRUSTIFY_FAST=1 npm run build`. No UI or control-rate change is required.
+The comparison uses the binaries of the first deployed [site](https://b3n.ai/thrustify) locally. Its model, source archive, worker, client JS, CSS and WGSL matched the checked-out source or build. The compiled Wasm differed, so this comparison uses the downloaded Wasm directly. `THRUSTIFY_FAST=1 npm run build` enables the optional implementation. No UI or control-rate change is required.
 
 | Median | Chrome deployed → optimized | Safari deployed → optimized |
 |---|---:|---:|
@@ -62,7 +62,7 @@ The physical GPU was already around 50% busy during idle samples. Estimates from
 
 - The baseline already fused GRU gates into WGSL vectors, kept simulation state and model weights resident, and batched dispatches. The CPU change packs eight adjacent output rows and preserves accumulation order. Enabling SIMD alone had little effect. At 256 worlds in Chrome, stock inference took 668 µs, layout alone 587 µs and layout with SIMD 437 µs in the tuning run.
 - GPU gate weights are transposed once. Physics runs in pairs or groups of four only when no decision boundary intervenes. Every contact, score sample and interpolation pose remains. A wider 64-lane physics group was inconsistent across browsers. The default build stays available. In a separate 15-round confirmation at 256 masks, transposition alone took 26.9 ms in Chrome and 57.8 ms in Safari. Adding fusion reduced these to 20.1 and 49.9 ms. Some shorter Safari tuning blocks favored packing alone.
-- The Wasm candidate matched the scalar model and replay exactly. The optimized GPU matched the original FP32 GPU. CPU and GPU can follow different trajectories. Across 4,096 one-step inference packets the maximum request difference was about 5.4 × 10⁻⁷. After five seconds the maximum difference in a pose or velocity component was 43.34 in simulation units. Never substitute a GPU trajectory for the authoritative replay. FP16 storage changed settling times for masks 19, 129, 141, 196, 200 and 204 despite the same number of successes. It was rejected.
+- The Wasm candidate matched the scalar model and replay exactly. The optimized GPU matched the original FP32 GPU. CPU and GPU can follow different trajectories. Across 4,096 one-step inference packets the maximum command difference was about 5.4 × 10⁻⁷. After five seconds the maximum difference in a pose or velocity component was 43.34 in simulation units. Never substitute a GPU trajectory for the authoritative replay. FP16 storage changed settling times for masks 19, 129, 141, 196, 200 and 204 despite the same number of successes. It was rejected.
 
 ## Machine and evidence
 

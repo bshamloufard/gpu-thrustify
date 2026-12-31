@@ -7,54 +7,56 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from torch import Tensor
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from training.pilot import Pilot, observe
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
+from thrustify.dynamics import JETS
+from thrustify.pilot import MEMORY, Pilot, observe
 
+from evaluation.toolchain import cargo_build
 
-@torch.no_grad()
-def packets(m):
-    m.eval()
-    torch.set_num_threads(1)
-    torch.manual_seed(5571)
-    prior = torch.rand(10000, 8)
-    prior[::3] = 0
-    h = torch.rand(10000, 32) * 2 - 1
-    pose = torch.randn(10000, 6)
-    x = observe(pose, prior)
-    x[::5, :7] *= 8
-    u, next_h = m(x, h)
-    return pose, torch.cat([x, h], 1), torch.cat([m.throttle(u), next_h], 1)
+SAMPLES = 10_000
 
 
-def parity(model):
-    m, _ = Pilot.load(model)
-    _, inputs, target = packets(m)
-    expected = target.numpy()
-    commands = {"wasm": ["node", "tests/parity.mjs", model]}
+def check_parity(model: str) -> None:
+    pilot, _ = Pilot.load(model)
+    _, inputs, target = packets(pilot)
+    programs = {"wasm": ["node", "tests/parity.mjs", model]}
     report = {}
     if Path(model).read_bytes() == Path("models/pilot.bin").read_bytes():
-        build = ["cargo", "build", "--locked", "--release", "--example", "parity"]
-        subprocess.run(build, check=True)
-        subprocess.run(
-            [*build, "--target", "wasm32-unknown-unknown", "--lib"], check=True
-        )
-        commands["native"] = ["target/release/examples/parity"]
-        report["development"] = json.loads(
-            subprocess.check_output(["node", "tests/rollout.mjs"])
-        )
-    for name, command in commands.items():
-        raw = subprocess.check_output(command, input=inputs.numpy().tobytes())
-        actual = np.frombuffer(raw, dtype="<f4").reshape(-1, 40)
-        err = abs(actual - expected)
+        cargo_build("--example", "parity")
+        cargo_build("--example", "parity", "--lib", "--target", "wasm32-unknown-unknown")
+        programs["native"] = ["target/release/examples/parity"]
+        rollout = subprocess.check_output(["node", "tests/rollout.mjs"])
+        report["development"] = json.loads(rollout)
+    for name, program in programs.items():
+        output = subprocess.check_output(program, input=inputs.numpy().tobytes())
+        actual = np.frombuffer(output, dtype="<f4").reshape(-1, JETS + MEMORY)
+        error = abs(actual - target.numpy())
         report[name] = {
             "samples": len(actual),
-            "max_command": float(err[:, :8].max()),
-            "max_memory": float(err[:, 8:].max()),
+            "max_command": float(error[:, :JETS].max()),
+            "max_memory": float(error[:, JETS:].max()),
         }
-        assert err.max() < 1e-4
+        assert error.max() < 1e-4
     print(json.dumps(report, indent=2))
 
 
+@torch.no_grad()
+def packets(pilot: Pilot) -> tuple[Tensor, Tensor, Tensor]:
+    """Return poses, observations with memories, and commands with next memories."""
+    torch.set_num_threads(1)
+    torch.manual_seed(5571)
+    last_command = torch.rand(SAMPLES, JETS)
+    last_command[::3] = 0
+    memory = torch.rand(SAMPLES, MEMORY) * 2 - 1
+    pose = torch.randn(SAMPLES, 6)
+    observation = observe(pose, last_command)
+    observation[::5, :7] *= 8
+    logits, next_memory = pilot(observation, memory)
+    inputs = torch.cat([observation, memory], 1)
+    return pose, inputs, torch.cat([pilot.throttle(logits), next_memory], 1)
+
+
 if __name__ == "__main__":
-    parity(sys.argv[1])
+    check_parity(sys.argv[1])

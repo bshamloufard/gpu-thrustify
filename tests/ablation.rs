@@ -1,14 +1,118 @@
-//! Offline diagnostic adapter. Only the informed arm receives hidden dynamics.
+//! Flies the diagnostic networks that training/compare.py exports as JSON.
 use serde::Deserialize;
-use std::fs;
-use std::io::{BufWriter, Write};
-use std::path::Path;
+use std::{
+    array, env,
+    fs::{self, File},
+    io::{BufWriter, Write},
+    path::Path,
+};
 use thrustify::{
-    flight::{idle, run, Command},
-    physics::Body,
+    controller::Controller,
+    flight::{fly, idle_drift_px},
+    physics::{Body, Command, GRAVITY, JET_COUNT},
     pilot::observe,
     suite::{cases, Split},
 };
+
+#[test]
+#[ignore = "requires the twelve short diagnostic exports from training/compare.py"]
+fn matched_development_flights() {
+    let root = env::var("ABLATION_DIR").unwrap();
+    for folder in fs::read_dir(root).unwrap() {
+        let path = folder.unwrap().path();
+        if path.join("network.json").is_file() {
+            record_flights(&path);
+        }
+    }
+}
+
+fn record_flights(folder: &Path) {
+    let json = fs::read(folder.join("network.json")).unwrap();
+    let network: Network = serde_json::from_slice(&json).unwrap();
+    network.check_first_commands();
+
+    let mut output = BufWriter::new(File::create(folder.join("flights.jsonl")).unwrap());
+    let drift_px = idle_drift_px(network.controller());
+    writeln!(output, "{}", serde_json::to_string(&drift_px).unwrap()).unwrap();
+    for case in cases(Split::Dev) {
+        let flight = fly(case, network.controller());
+        writeln!(output, "{}", serde_json::to_string(&flight).unwrap()).unwrap();
+    }
+    output.flush().unwrap();
+}
+
+#[derive(Deserialize)]
+struct Network {
+    first: Dense,
+    second: Dense,
+    output: Dense,
+    #[serde(rename = "memory")]
+    memory_cells: usize,
+    #[serde(rename = "informed")]
+    sees_hidden_conditions: bool,
+    #[serde(rename = "probe")]
+    first_commands_in_pytorch: Vec<Command>,
+}
+
+impl Network {
+    fn check_first_commands(&self) {
+        let mut controller = self.controller();
+        let mut command = Command::default();
+        for expected in &self.first_commands_in_pytorch {
+            command = controller.decide(&Body::default(), command);
+            for (actual, expected) in command.iter().zip(expected) {
+                assert!((actual - expected).abs() < 1e-4);
+            }
+        }
+    }
+
+    fn controller(&self) -> Controller<'_> {
+        let mut memory = vec![0.; self.memory_cells];
+        Controller::new(60, move |body, last_command| {
+            let mut inputs = observe(body.pose(), last_command).to_vec();
+            if self.sees_hidden_conditions {
+                inputs.extend(hidden_conditions(body));
+            }
+            let outputs = if memory.is_empty() {
+                self.feed_forward(&inputs)
+            } else {
+                self.recur(&inputs, &mut memory)
+            };
+            array::from_fn(|jet| (1. + outputs[jet].tanh()) * 0.5)
+        })
+    }
+
+    fn feed_forward(&self, inputs: &[f32]) -> Vec<f32> {
+        let first = tanh(self.first.apply(inputs));
+        let second = tanh(self.second.apply(&first));
+        self.output.apply(&second)
+    }
+
+    fn recur(&self, inputs: &[f32], memory: &mut [f32]) -> Vec<f32> {
+        let input = self.first.apply(inputs);
+        let recurrent = self.second.apply(memory);
+        for (i, cell) in memory.iter_mut().enumerate() {
+            let (update, candidate) = (i + self.memory_cells, i + 2 * self.memory_cells);
+            let reset = sigmoid(input[i] + recurrent[i]);
+            let update = sigmoid(input[update] + recurrent[update]);
+            let candidate = (input[candidate] + reset * recurrent[candidate]).tanh();
+            *cell = update * *cell + (1. - update) * candidate;
+        }
+        self.output.apply(memory)
+    }
+}
+
+fn hidden_conditions(body: &Body) -> Vec<f32> {
+    let mut conditions = vec![
+        body.gravity / GRAVITY,
+        body.mass - 1.,
+        body.mass_offset.x,
+        body.mass_offset.y,
+        body.inertia,
+    ];
+    conditions.extend((0..JET_COUNT).map(|jet| f32::from(!body.is_broken(jet))));
+    conditions
+}
 
 #[derive(Deserialize)]
 struct Dense {
@@ -17,109 +121,22 @@ struct Dense {
 }
 
 impl Dense {
-    fn apply(&self, x: &[f32]) -> Vec<f32> {
-        self.weight
-            .iter()
-            .zip(&self.bias)
-            .map(|(row, bias)| {
-                assert_eq!(row.len(), x.len());
-                row.iter().zip(x).fold(*bias, |sum, (a, b)| sum + a * b)
-            })
-            .collect()
+    fn apply(&self, inputs: &[f32]) -> Vec<f32> {
+        let mut outputs = self.bias.clone();
+        for (output, row) in outputs.iter_mut().zip(&self.weight) {
+            assert_eq!(row.len(), inputs.len());
+            for (weight, input) in row.iter().zip(inputs) {
+                *output += weight * input;
+            }
+        }
+        outputs
     }
 }
 
-#[derive(Deserialize)]
-struct Network {
-    first: Dense,
-    second: Dense,
-    output: Dense,
-    memory: usize,
-    informed: bool,
-    probe: Vec<Command>,
+fn tanh(values: Vec<f32>) -> Vec<f32> {
+    values.into_iter().map(f32::tanh).collect()
 }
 
-fn gate(x: f32) -> f32 {
+fn sigmoid(x: f32) -> f32 {
     1. / (1. + (-x).exp())
-}
-
-impl Network {
-    fn policy(&self) -> impl FnMut(&Body, Command) -> Command + '_ {
-        let mut hidden = vec![0.; self.memory];
-        move |body, previous| {
-            let mut x = observe(body.pose(), previous).to_vec();
-            if self.informed {
-                x.extend([
-                    body.gravity / 5.,
-                    body.mass - 1.,
-                    body.q.x,
-                    body.q.y,
-                    body.inertia,
-                ]);
-                for i in 0..8 {
-                    x.push(if body.broken & (1 << i) == 0 { 1. } else { 0. });
-                }
-            }
-            let a = self.first.apply(&x);
-            let out = if self.memory == 0 {
-                let first: Vec<_> = a.into_iter().map(f32::tanh).collect();
-                let second: Vec<_> = self
-                    .second
-                    .apply(&first)
-                    .into_iter()
-                    .map(f32::tanh)
-                    .collect();
-                self.output.apply(&second)
-            } else {
-                let b = self.second.apply(&hidden);
-                let n = self.memory;
-                for (i, h) in hidden.iter_mut().enumerate() {
-                    let reset = gate(a[i] + b[i]);
-                    let z = gate(a[n + i] + b[n + i]);
-                    let candidate = (a[2 * n + i] + reset * b[2 * n + i]).tanh();
-                    *h = z * *h + (1. - z) * candidate;
-                }
-                self.output.apply(&hidden)
-            };
-            std::array::from_fn(|i| (1. + out[i].tanh()) * 0.5)
-        }
-    }
-
-    fn check_export(&self) {
-        let mut request = self.policy();
-        let mut prior = [0.; 8];
-        for expected in &self.probe {
-            prior = request(&Body::default(), prior);
-            for (actual, target) in prior.iter().zip(expected) {
-                assert!((actual - target).abs() < 1e-4);
-            }
-        }
-    }
-}
-
-fn measure(path: &Path) {
-    let model: Network =
-        serde_json::from_slice(&fs::read(path.join("network.json")).unwrap()).unwrap();
-    model.check_export();
-    let mut output = BufWriter::new(fs::File::create(path.join("flights.jsonl")).unwrap());
-    let peak = idle(60, model.policy(), [0.; 8]);
-    writeln!(output, "{}", serde_json::to_string(&peak).unwrap()).unwrap();
-    for case in cases(Split::Dev) {
-        let flight = run(case, 60, model.policy(), [0.; 8]);
-        serde_json::to_writer(&mut output, &flight).unwrap();
-        writeln!(output).unwrap();
-    }
-    output.flush().unwrap();
-}
-
-#[test]
-#[ignore = "requires the twelve short diagnostic exports from training/compare.py"]
-fn matched_development_flights() {
-    let root = std::env::var("ABLATION_DIR").unwrap();
-    for folder in fs::read_dir(root).unwrap() {
-        let path = folder.unwrap().path();
-        if path.join("network.json").is_file() {
-            measure(&path);
-        }
-    }
 }

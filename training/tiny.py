@@ -1,162 +1,139 @@
-"""Distill an 8-unit GRU, quantize it, and score the actual executable module."""
+"""Distill an 8-unit GRU, round its weights and score the module that the page runs."""
 
 import argparse
 import hashlib
-import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import torch
-from benchmark import measure_tiny
-from compact.encoding import runtime
-from experiment import Record, read_log
-from flight import FlightBatch, diagnostic_loss
-from pilot import (
-    JETS,
-    MEMORY,
-    OBSERVATIONS,
-    PHYSICS_HZ,
-    WRENCH,
-    Pilot,
-    observe,
-)
-from torch import nn
-from torch.nn.functional import linear
+from compact.fixed_point import RoundedPolicy
+from compact.policy import CONTROL_HZ
+from compact.tiny_pilot import PRECISION, TinyPilot, tiny_module
+from thrustify.dynamics import JET_WRENCHES
+from thrustify.experiment import RunLog, read_log
+from thrustify.flight import FlightBatch
+from thrustify.objectives import settling_cost
+from thrustify.optimizer import ClippingAdam
+from thrustify.pilot import Pilot
+from thrustify.wasm_benchmark import measure_module
+from torch import Tensor
 
-HZ = 60
-STEPS = PHYSICS_HZ // HZ
-WIDTH = 8
-PARAMETERS = 3 * WIDTH * (OBSERVATIONS + WIDTH + 2) + JETS * (WIDTH + 1)
+from evaluation.report import write_json
+
 WORLDS = 64
-TICKS = HZ // 3
-IMITATION = 400
-QUANTIZE_AFTER = 1200
-UPDATES = 1600
-SCALE = 48
 MODULE = Path("web/tiny.js")
 
 
-def quantize(weight):
-    return (weight * SCALE).round().clamp(-128, 127)
+@dataclass(frozen=True)
+class TinyConfig:
+    teacher: str
+    out: str
+    seed: int
+    measure_only: bool
 
 
-def decide(parameters, x, h):
-    wi, wh, bi, bh, wo, bo = parameters
-    ir, iz, inn = linear(x, wi, bi).chunk(3, -1)
-    hr, hz, hn = linear(h, wh, bh).chunk(3, -1)
-    candidate = (inn + (ir + hr).sigmoid() * hn).tanh()
-    h = candidate + (iz + hz).sigmoid() * (h - candidate)
-    return Pilot.throttle(linear(h, wo, bo)), h
-
-
-def train(args):
-    torch.set_num_threads(1)
-    torch.manual_seed(args.seed)
-    teacher, hz = Pilot.load(args.teacher)
-    if hz != HZ:
-        raise ValueError("distillation requires a 60 Hz teacher")
-    teacher.requires_grad_(False)
-    record = Record(args.out, args)
-    student = nn.ModuleList([nn.GRUCell(OBSERVATIONS, WIDTH), nn.Linear(WIDTH, JETS)])
-    optimizer = torch.optim.Adam(student.parameters(), lr=0.008)
-    for update in range(1, UPDATES + 1):
-        if update == IMITATION + 1:
-            optimizer.param_groups[0]["lr"] = 0.003
-        if update == QUANTIZE_AFTER + 1:
-            optimizer.param_groups[0]["lr"] = 0.0007
-        imitation = update <= IMITATION
-        params = list(student.parameters())
-        if update > QUANTIZE_AFTER:
-            params = [p + (quantize(p) / SCALE - p).detach() for p in params]
-        if (update - 1) % 5 == 0:
-            flight = FlightBatch(WORLDS, WIDTH, broad=True)
-            teacher_h = torch.zeros(WORLDS, MEMORY)
-        else:
-            flight.detach()
-        losses = []
-        for _ in range(TICKS):
-            previous = flight.prior
-            x = observe(flight.pose, previous)
-            command, flight.memory = decide(params, x, flight.memory)
-            if imitation:
-                latent, teacher_h = teacher(x, teacher_h)
-                target = teacher.throttle(latent)
-                delta = command - target
-                cost = (delta @ WRENCH.T).square().mean() + delta.square().mean()
-                flight.step(target, STEPS)
-            else:
-                pose = flight.step(command, STEPS)
-                cost = diagnostic_loss(pose, command, previous)
-            losses.append(cost)
-        loss = torch.stack(losses).mean()
-        optimizer.zero_grad()
-        loss.backward()
-        nn.utils.clip_grad_norm_(student.parameters(), 0.5, error_if_nonfinite=True)
-        optimizer.step()
-        if update % 100 == 0:
-            record.write(
-                update=update,
-                loss=loss.item(),
-                teacher=imitation,
-                steps=STEPS * update * WORLDS * TICKS,
-                decisions=(update + min(update, IMITATION)) * WORLDS * TICKS,
-            )
-    (record.path / "weights.u8").write_bytes(pack_weights(student))
-
-
-def pack_weights(student: nn.Module) -> bytes:
-    """Append a bias column to each weight matrix, as expected by the JS decoder."""
-    wi, wh, bi, bh, wo, bo = student.parameters()
-    matrices = [(wi, bi), (wh, bh), (wo, bo)]
-    packed = torch.cat([torch.cat([w, b[:, None]], 1).flatten() for w, b in matrices])
-    return (quantize(packed) + 128).byte().numpy().tobytes()
-
-
-# Decode one base64 digit for weights -30..29. The four remaining digits
-# introduce a second digit, retaining all 256 int8 values losslessly.
-DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-
-
-def executable(raw: bytes) -> bytes:
-    if len(raw) != PARAMETERS:
-        raise ValueError(f"expected all {PARAMETERS} parameters")
-
-    def encode(byte):
-        q = byte - 128
-        if -30 <= q < 30:
-            return DIGITS[q + 30]
-        return DIGITS[60 + byte // 64] + DIGITS[byte % 64]
-
-    packed = "".join(map(encode, raw))
-    return runtime("tiny", SCALE=SCALE, PACKED=packed)
-
-
-def main(args):
-    folder = Path(args.out)
-    if args.measure_only:
+def main(config: TinyConfig) -> None:
+    folder = Path(config.out)
+    if config.measure_only:
         folder.mkdir(parents=True)
     else:
-        train(args)
-        MODULE.write_bytes(executable((folder / "weights.u8").read_bytes()))
-    result = measure_tiny(folder, MODULE, PARAMETERS, HZ)
-    if not args.measure_only:
-        log = read_log(folder)
-        result["training"] = {
-            "config": log[0],
-            "history": log[1:],
-            "teacher_sha256": hashlib.sha256(
-                Path(args.teacher).read_bytes()
-            ).hexdigest(),
-        }
-    (folder / "tiny.json").write_text(
-        json.dumps(result, indent=2, allow_nan=False) + "\n"
-    )
+        MODULE.write_bytes(tiny_module(distill(config)))
+    report = measure_module(folder, MODULE, TinyPilot().parameter_count, CONTROL_HZ)
+    if not config.measure_only:
+        report["training"] = describe_training(config)
+    write_json(folder / "tiny.json", report)
     print(folder / "tiny.json")
 
 
+def distill(config: TinyConfig) -> bytes:
+    torch.set_num_threads(1)
+    torch.manual_seed(config.seed)
+    teacher, hz = Pilot.load(config.teacher)
+    if hz != CONTROL_HZ:
+        raise ValueError("distillation requires a 60 Hz teacher")
+    teacher.requires_grad_(False)
+    log = RunLog(config.out, config)
+    distillation = Distillation(teacher, log)
+    distillation.imitate(updates=400, lr=0.008)
+    distillation.train_on_flights(updates=800, lr=0.003)
+    distillation.train_on_flights(updates=400, lr=0.0007, rounded=True)
+    weights = distillation.student.packed_weights()
+    (log.folder / "weights.u8").write_bytes(weights)
+    return weights
+
+
+class Distillation:
+    def __init__(self, teacher: Pilot, log: RunLog):
+        self.teacher = teacher
+        self.log = log
+        self.student = TinyPilot()
+        self.optimizer = ClippingAdam(self.student.parameters(), lr=0.0, max_norm=0.5)
+        self.flight = FlightBatch(self.student, WORLDS, CONTROL_HZ, windows_per_flight=5)
+        self.updates = 0
+        self.teacher_decisions = 0
+
+    def imitate(self, updates: int, lr: float) -> None:
+        self.optimizer.set_learning_rate(lr)
+        for _ in range(updates):
+            if self.flight.next_window(broad=True):
+                self.teacher_memory = self.teacher.empty_memory(WORLDS)
+            self.learn(self.imitation_loss(), imitating=True)
+
+    def imitation_loss(self) -> Tensor:
+        flight = self.flight
+        costs = []
+        for _ in range(flight.decisions_per_window):
+            pose, last_command = flight.pose, flight.last_command
+            command, flight.memory = self.student.decide(pose, last_command, flight.memory)
+            target, self.teacher_memory = self.teacher.decide(
+                pose, last_command, self.teacher_memory
+            )
+            error = command - target
+            costs.append((error @ JET_WRENCHES).square().mean() + error.square().mean())
+            flight.advance(target)
+            self.teacher_decisions += WORLDS
+        return torch.stack(costs).mean()
+
+    def train_on_flights(self, updates: int, lr: float, rounded: bool = False) -> None:
+        self.optimizer.set_learning_rate(lr)
+        for _ in range(updates):
+            self.flight.next_window(broad=True)
+            pilot = RoundedPolicy(self.student, PRECISION) if rounded else self.student
+            decisions = self.flight.fly(pilot.decide)
+            costs = [settling_cost(decision) for decision in decisions]
+            self.learn(torch.stack(costs).mean(), imitating=False)
+
+    def learn(self, loss: Tensor, imitating: bool) -> None:
+        self.optimizer.minimize(loss)
+        self.updates += 1
+        if self.updates % 100 == 0:
+            self.log.write(
+                update=self.updates,
+                loss=loss.item(),
+                teacher=imitating,
+                steps=self.flight.steps,
+                decisions=self.flight.decisions + self.teacher_decisions,
+            )
+
+
+def describe_training(config: TinyConfig) -> dict:
+    settings, *history = read_log(Path(config.out))
+    teacher = Path(config.teacher).read_bytes()
+    return {
+        "config": settings,
+        "history": history,
+        "teacher_sha256": hashlib.sha256(teacher).hexdigest(),
+    }
+
+
+def parse_config() -> TinyConfig:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--teacher", default="models/incumbent.bin")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--seed", type=int, default=37)
+    parser.add_argument("--measure-only", action="store_true")
+    return TinyConfig(**vars(parser.parse_args()))
+
+
 if __name__ == "__main__":
-    p = argparse.ArgumentParser()
-    p.add_argument("--teacher", default="models/incumbent.bin")
-    p.add_argument("--out", required=True)
-    p.add_argument("--seed", type=int, default=37)
-    p.add_argument("--measure-only", action="store_true")
-    main(p.parse_args())
+    main(parse_config())

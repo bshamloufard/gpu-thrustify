@@ -1,19 +1,30 @@
-import { DEADLINE } from "../flight/engine";
-import type { GPUWorld } from "../gpu";
+import type { Load } from "../flight/actions";
+import { Verdict } from "../flight/engine";
+import { DEADLINE_TICKS } from "../flight/units";
+import type { Size } from "../geometry";
 
-// Stable result codes returned by the Wasm trial export and used by the legend.
-export const enum Result {
-  Unresolved,
-  Recovered,
-  Loss,
-  NoLift,
-}
+export const TICKS_PER_POSE = 4;
+export const POSES = DEADLINE_TICKS / TICKS_PER_POSE + 1;
 
-// Each track includes the initial (x, y, angle) and every interval endpoint.
-export const TRACK_SIZE = (DEADLINE + 1) * 3;
+export const verdictNames: Record<Verdict, string> = {
+  [Verdict.Missed]: "Missed",
+  [Verdict.Recovered]: "Recovered",
+  [Verdict.Possible]: "Missed, but possible",
+  [Verdict.Impossible]: "Impossible",
+};
+
+export type Trial = {
+  brokenJets: number;
+  verdict: Verdict;
+  states: Float32Array<ArrayBuffer>;
+  rescue?: Float32Array<ArrayBuffer>;
+};
+
+export type Request = { recording: string } | { brokenJets: number };
+
 export type Reply =
-  | { original: number; world: GPUWorld }
-  | { i: number; mask: number; result: Result }
-  | { done: true }
-  | { selected: number; result: Result; path: Float32Array }
-  | { error: string };
+  | { type: "opened"; size: Size; load: Load; trial: Trial }
+  | { type: "trial"; trial: Trial }
+  | { type: "outcome"; index: number; verdict: Verdict; poses: Float32Array<ArrayBuffer> }
+  | { type: "done" }
+  | { type: "failed"; message: string };

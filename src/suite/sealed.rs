@@ -1,10 +1,15 @@
-//! Final allocation only. No development path supplies a key.
-use super::{half, Case, Change, Event, Family, Random, Split, SIZES, VERSION};
-use crate::physics::{Load, Pose, Vec2};
+//! The final split. Nothing in development supplies its key.
+use super::{
+    random::Random, Case, Change, Family, Split, LOAD_MASSES, LOAD_SIDES, MAX_THROW_SPEED,
+    VIEWPORTS_PX,
+};
+use crate::physics::{half_viewport, Load, Pose, Vec2, GRAVITY, JET_COUNT};
 use std::num::NonZeroU64;
 
-pub(super) const PER_FAMILY: usize = 2000;
+pub const PER_FAMILY: usize = 2000;
+const FIRST_TICK: u32 = 264;
 
+/// Properties that every family covers in equal shares.
 struct Stratum {
     viewport: usize,
     jet: usize,
@@ -13,88 +18,94 @@ struct Stratum {
     grab: bool,
 }
 
-fn allocation(index: usize) -> Stratum {
-    let viewport = index % SIZES.len();
-    let block = index / SIZES.len();
-    let jet = block % 8;
-    let cycle = block / 8;
+fn stratum(index: usize) -> Stratum {
+    let viewport = index % VIEWPORTS_PX.len();
+    let block = index / VIEWPORTS_PX.len();
+    let jet = block % JET_COUNT;
+    let cycle = block / JET_COUNT;
     Stratum {
         viewport,
         jet,
-        mass: (cycle + jet + viewport / 2) % 4,
+        mass: (cycle + jet + viewport / 2) % LOAD_MASSES.len(),
         upward: (cycle + viewport + jet).is_multiple_of(2),
         grab: (cycle + viewport + jet / 2).is_multiple_of(4),
     }
 }
 
-pub(super) fn draw(key: NonZeroU64, family: Family, index: usize) -> Case {
-    use Change::*;
-    let slot = allocation(index);
+pub fn draw(key: NonZeroU64, family: Family, index: usize) -> Case {
+    let stratum = stratum(index);
     let address = (family as usize * PER_FAMILY + index) as u64;
     let seed = Random(key.get() ^ address).next();
-    let mut rng = Random(seed);
-    let size = SIZES[slot.viewport];
-    let extent = half(size);
-    let mut start = Pose::default();
-    let mut events = Vec::new();
-    let mut add = |tick, change| events.push(Event { tick, change });
-    let tick = 264 + (rng.next() % 96) as u32;
-    let mask = 1 << slot.jet;
-    let load = Load {
-        mass: [0.05, 0.1, 0.2, 0.25][slot.mass],
-        at: Vec2::new(
-            if rng.next().is_multiple_of(2) {
-                -0.5
-            } else {
-                0.5
-            },
-            ((rng.next() % 3) as f32 - 1.) / 6.,
-        ),
+    let mut random = Random(seed);
+    let viewport_px = VIEWPORTS_PX[stratum.viewport];
+    let mut case = Case::new(Split::Final(key), family, index, seed, viewport_px);
+    if stratum.upward {
+        case.gravity = GRAVITY;
+    }
+    let disturbance = Disturbance {
+        delay_ticks: random.below(96) as u32,
+        load: Load {
+            mass: LOAD_MASSES[stratum.mass],
+            position: Vec2::new(
+                LOAD_SIDES[random.below(2)],
+                (random.below(3) as f32 - 1.) / 6.,
+            ),
+        },
+        viewport_px: random.other_viewport_px(stratum.viewport),
+        broken_jets: 1 << stratum.jet,
+        grab: stratum.grab,
     };
-    let resize = SIZES[(slot.viewport + 1 + (rng.next() % 9) as usize) % SIZES.len()];
-    if matches!(family, Family::Throw | Family::Mixed) {
-        start = rng.release(extent, 6., Some(slot.jet));
-    } else {
-        // A stationary start sampled inside the walls avoids repeated trials
-        // when two cases share a viewport, timing tick and gravity sign.
-        start.p = rng.position(extent);
-    }
-    match family {
-        Family::Throw if slot.grab => {
-            add(
-                tick - 12,
-                Grab(Vec2::new(rng.signed() * extent.x, rng.signed() * extent.y)),
-            );
-            add(tick, Release);
+    let half_viewport = half_viewport(viewport_px);
+    case.start = match family {
+        Family::Throw | Family::Mixed => {
+            random.throw(half_viewport, MAX_THROW_SPEED, Some(stratum.jet))
         }
-        Family::Throw => (),
-        Family::Resize => add(tick, Resize(resize)),
-        Family::Gravity => add(tick, Reverse),
-        Family::Jet => add(tick, Break(mask)),
-        Family::Load => add(tick, Attach(load)),
+        _ => Pose {
+            position: random.button_position(half_viewport),
+            ..Pose::default()
+        },
+    };
+    add_events(&mut case, disturbance, &mut random);
+    case
+}
+
+struct Disturbance {
+    delay_ticks: u32,
+    load: Load,
+    viewport_px: [f32; 2],
+    broken_jets: u8,
+    grab: bool,
+}
+
+fn add_events(case: &mut Case, disturbance: Disturbance, random: &mut Random) {
+    let tick = FIRST_TICK + disturbance.delay_ticks;
+    let load = Change::Attach(disturbance.load);
+    let resize = Change::Resize(disturbance.viewport_px);
+    let jet_loss = Change::Break(disturbance.broken_jets);
+    match case.family {
+        Family::Throw => {
+            if disturbance.grab {
+                let hand = random.hand_position(half_viewport(case.viewport_px));
+                case.add(tick - 12, Change::Grab(hand));
+                case.add(tick, Change::Release);
+            }
+        }
+        Family::Resize => case.add(tick, resize),
+        Family::Gravity => case.add(tick, Change::Reverse),
+        Family::Jet => case.add(tick, jet_loss),
+        Family::Load => case.add(tick, load),
         Family::Mixed => {
-            let cut = 264 + (tick - 264) % 32;
-            add(cut, Break(mask));
-            if rng.next().is_multiple_of(2) {
-                add(cut + 16, Reverse)
+            let tick = FIRST_TICK + disturbance.delay_ticks % 32;
+            case.add(tick, jet_loss);
+            if random.one_in(2) {
+                case.add(tick + 16, Change::Reverse);
             }
-            if rng.next().is_multiple_of(3) {
-                add(cut + 32, Resize(resize))
+            if random.one_in(3) {
+                case.add(tick + 32, resize);
             }
-            add(cut + 64, Attach(load));
+            case.add(tick + 64, load);
         }
-        _ => unreachable!("only standard families have sealed slots"),
-    }
-    Case {
-        version: VERSION,
-        split: Split::Final(key),
-        family,
-        index,
-        seed,
-        size,
-        start,
-        gravity: if slot.upward { 5. } else { -5. },
-        events,
+        _ => unreachable!("only standard families have sealed cases"),
     }
 }
 
@@ -109,11 +120,11 @@ mod tests {
         let mut masses = [0; 4];
         let mut grabs = 0;
         for index in 0..PER_FAMILY {
-            let s = allocation(index);
-            viewports[s.viewport] += 1;
-            directions_by_jet[s.jet][usize::from(s.upward)] += 1;
-            masses[s.mass] += 1;
-            grabs += usize::from(s.grab);
+            let stratum = stratum(index);
+            viewports[stratum.viewport] += 1;
+            directions_by_jet[stratum.jet][usize::from(stratum.upward)] += 1;
+            masses[stratum.mass] += 1;
+            grabs += usize::from(stratum.grab);
         }
         assert_eq!(viewports, [200; 10]);
         assert_eq!(directions_by_jet, [[125; 2]; 8]);

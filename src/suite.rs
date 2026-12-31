@@ -1,14 +1,16 @@
-//! Deterministic, controller-agnostic inputs. No final seed is distributed.
-use crate::physics::{Load, Pose, Vec2};
-use serde::{Deserialize, Serialize};
-use std::f32::consts::{PI, TAU};
-use std::num::NonZeroU64;
-
+//! Reproducible cases, the same for every controller. The key of the final split stays secret.
 mod factorial;
+mod open;
+mod random;
 mod sealed;
 
+use crate::physics::{Load, Pose, Vec2, GRAVITY, HALF_HEIGHT, HALF_WIDTH};
+use serde::{Deserialize, Serialize};
+use std::num::NonZeroU64;
+
 pub const VERSION: u32 = 1;
-const SIZES: [[f32; 2]; 10] = [
+
+const VIEWPORTS_PX: [[f32; 2]; 10] = [
     [320., 568.],
     [390., 844.],
     [768., 1024.],
@@ -20,6 +22,10 @@ const SIZES: [[f32; 2]; 10] = [
     [393., 853.],
     [933.5, 430.25],
 ];
+const LOAD_MASSES: [f32; 4] = [0.05, 0.1, 0.2, 0.25];
+const LOAD_SIDES: [f32; 2] = [-HALF_WIDTH, HALF_WIDTH];
+const LOAD_HEIGHTS: [f32; 3] = [0., HALF_HEIGHT, -HALF_HEIGHT];
+const MAX_THROW_SPEED: f32 = 6.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -62,17 +68,20 @@ pub struct Case {
     pub family: Family,
     pub index: usize,
     pub seed: u64,
-    pub size: [f32; 2],
+    #[serde(rename = "size")]
+    pub viewport_px: [f32; 2],
     pub start: Pose,
     pub gravity: f32,
     pub events: Vec<Event>,
 }
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Event {
     pub tick: u32,
     pub change: Change,
 }
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Change {
@@ -85,179 +94,84 @@ pub enum Change {
     Release,
 }
 
-pub fn half([w, h]: [f32; 2]) -> Vec2 {
-    Vec2::new(w / 288., h / 288.)
-}
-
-struct Random(u64);
-impl Random {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
-        let mut x = self.0;
-        x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
-        x ^ (x >> 31)
-    }
-    fn unit(&mut self) -> f32 {
-        (self.next() >> 40) as f32 / 16777216.
-    }
-    fn signed(&mut self) -> f32 {
-        2. * self.unit() - 1.
-    }
-
-    fn position(&mut self, extent: Vec2) -> Vec2 {
-        Vec2::new(
-            (extent.x - 0.57) * self.signed(),
-            (extent.y - 0.57) * self.signed(),
-        )
-    }
-
-    fn release(&mut self, extent: Vec2, max_speed: f32, octant: Option<usize>) -> Pose {
-        let p = self.position(extent);
-        let speed = max_speed * self.unit();
-        let direction = self.unit();
-        let turns = octant.map_or(direction, |n| (n as f32 + direction) / 8.);
-        Pose {
-            p,
-            v: Vec2::new(speed, 0.).rotate(TAU * turns),
-            angle: PI * self.signed(),
-            spin: 2. * TAU * self.signed(),
-        }
-    }
-}
-
-pub fn groups(split: Split) -> Vec<(Family, usize)> {
+pub fn family_counts(split: Split) -> Vec<(Family, usize)> {
+    let standard = |count| STANDARD.map(|family| (family, count)).to_vec();
     match split {
-        Split::Dev => STANDARD
-            .map(|f| (f, 64))
-            .into_iter()
-            .chain([(Family::Surprise, 100), (Family::Opening, 30)])
-            .collect(),
-        Split::Validation => STANDARD.map(|f| (f, 128)).to_vec(),
+        Split::Dev => {
+            let mut counts = standard(64);
+            counts.extend([(Family::Surprise, 100), (Family::Opening, 30)]);
+            counts
+        }
+        Split::Validation => standard(128),
         Split::Stress => vec![(Family::Destruction, 256)],
         Split::Factorial => vec![(Family::Mixed, factorial::COUNT)],
-        Split::Final(_) => STANDARD.map(|f| (f, sealed::PER_FAMILY)).to_vec(),
+        Split::Final(_) => standard(sealed::PER_FAMILY),
     }
 }
 
 pub fn cases(split: Split) -> Vec<Case> {
-    groups(split)
-        .into_iter()
-        .flat_map(|(f, n)| (0..n).map(move |i| draw(split, f, i)))
-        .collect()
+    let mut cases = vec![];
+    for (family, count) in family_counts(split) {
+        cases.extend((0..count).map(|index| draw(split, family, index)));
+    }
+    cases
 }
 
-pub(crate) fn canonical(case: &Case) -> Option<Case> {
-    groups(case.split)
-        .iter()
-        .any(|&(f, n)| case.family == f && case.index < n)
-        .then(|| draw(case.split, case.family, case.index))
+pub(crate) fn redraw(case: &Case) -> Option<Case> {
+    let exists = family_counts(case.split)
+        .into_iter()
+        .any(|(family, count)| case.family == family && case.index < count);
+    exists.then(|| draw(case.split, case.family, case.index))
 }
 
 fn draw(split: Split, family: Family, index: usize) -> Case {
-    use Change::*;
+    match split {
+        Split::Dev => open::draw(split, 0, family, index),
+        Split::Validation => open::draw(split, 1, family, index),
+        Split::Stress => open::draw(split, 2, family, index),
+        Split::Factorial => factorial::draw(3, index),
+        Split::Final(key) => sealed::draw(key, family, index),
+    }
+}
 
-    let phase = match split {
-        Split::Dev => 0,
-        Split::Validation => 1,
-        Split::Stress => 2,
-        Split::Factorial => return factorial::draw(index),
-        Split::Final(key) => return sealed::draw(key, family, index),
-    };
-    let seed = ((phase as u64 + 1) << 48) | ((family as u64 + 1) << 32) | index as u64;
-    let mut rng = Random(seed);
-    let size = SIZES[index % SIZES.len()];
-    let extent = half(size);
-    let mut events = vec![];
-    let mut start = Pose::default();
-    let tick = 24 + phase * 80 + ((index / 10 % 13) as u32 * 6 + (rng.next() % 6) as u32);
-    let jet = (index + index / 8) % 8;
-    let mask = 1 << jet;
-    let side = if (index / 8).is_multiple_of(2) {
-        -0.5
-    } else {
-        0.5
-    };
-    let y = match (index / 16 + phase as usize) % 3 {
-        0 => 0.,
-        1 => 1. / 6.,
-        _ => -1. / 6.,
-    };
-    let load = Load {
-        mass: [0.05, 0.1, 0.2, 0.25][(index / 4 + index / 8) % 4],
-        at: Vec2::new(side, y),
-    };
-    let mut gravity = if matches!(family, Family::Gravity | Family::Jet) && index % 2 == 1 {
-        5.
-    } else {
-        -5.
-    };
-    let mut add = |tick, change| events.push(Event { tick, change });
-    match family {
-        Family::Throw => {
-            start = rng.release(extent, 6., None);
-            if index.is_multiple_of(4) {
-                add(
-                    0,
-                    Grab(Vec2::new(rng.signed() * extent.x, rng.signed() * extent.y)),
-                );
-                add(12, Release);
-            }
-        }
-        Family::Resize => add(
-            tick,
-            Resize(SIZES[(index + 1 + (rng.next() % 9) as usize) % 10]),
-        ),
-        Family::Gravity => add(tick, Reverse),
-        Family::Jet => add(tick, Break(mask)),
-        Family::Load => add(tick, Attach(load)),
-        Family::Surprise => {
-            start.p = Vec2::new(0.45 * rng.signed(), 0.45 * rng.signed());
-            start.v = Vec2::new(rng.signed(), rng.signed());
-            start.angle = 0.35 * rng.signed();
-            start.spin = rng.signed();
-            add(
-                0,
-                Attach(Load {
-                    at: Vec2::new(side, 0.),
-                    ..load
-                }),
-            );
-            add(tick, Break(mask));
-        }
-        Family::Mixed => {
-            start = rng.release(extent, 6., None);
-            add(tick / 3, Attach(load));
-            if index.is_multiple_of(2) {
-                add(tick / 2, Reverse)
-            }
-            if index.is_multiple_of(3) {
-                add(tick * 2 / 3, Resize(SIZES[(index + 3) % 10]))
-            }
-            add(tick, Break(mask));
-        }
-        Family::Opening => {
-            add(0, Power(false));
-            if index >= 20 {
-                gravity = 5.
-            }
-            add(if index < 10 { 60 } else { 720 }, Power(true));
-        }
-        Family::Destruction => {
-            start = rng.release(extent, 10., None);
-            add(0, Attach(Load { mass: 0.4, ..load }));
-            add(tick, Break(index as u8));
+fn public_seed(split_number: usize, family: Family, index: usize) -> u64 {
+    ((split_number as u64 + 1) << 48) | ((family as u64 + 1) << 32) | index as u64
+}
+
+struct Mixture {
+    load: Load,
+    reverse: bool,
+    resize: Option<[f32; 2]>,
+    broken_jets: u8,
+}
+
+impl Case {
+    fn new(split: Split, family: Family, index: usize, seed: u64, viewport_px: [f32; 2]) -> Self {
+        Self {
+            version: VERSION,
+            split,
+            family,
+            index,
+            seed,
+            viewport_px,
+            start: Pose::default(),
+            gravity: -GRAVITY,
+            events: vec![],
         }
     }
-    Case {
-        version: VERSION,
-        split,
-        family,
-        index,
-        seed,
-        size,
-        start,
-        gravity,
-        events,
+
+    fn add(&mut self, tick: u32, change: Change) {
+        self.events.push(Event { tick, change });
+    }
+
+    fn add_mixture(&mut self, last_tick: u32, mixture: Mixture) {
+        self.add(last_tick / 3, Change::Attach(mixture.load));
+        if mixture.reverse {
+            self.add(last_tick / 2, Change::Reverse);
+        }
+        if let Some(viewport_px) = mixture.resize {
+            self.add(last_tick * 2 / 3, Change::Resize(viewport_px));
+        }
+        self.add(last_tick, Change::Break(mixture.broken_jets));
     }
 }

@@ -1,25 +1,20 @@
+import type { Box } from "./geometry";
+
 export function element<T extends HTMLElement = HTMLElement>(id: string) {
   const node = document.getElementById(id);
-  if (!node) throw Error(`Missing element #${id}`);
+  if (!node) throw new Error(`Missing element #${id}`);
   return node as T;
 }
 
-const arrows = new Map([
-  ["ArrowLeft", { x: -1, y: 0 }],
-  ["ArrowRight", { x: 1, y: 0 }],
-  ["ArrowDown", { x: 0, y: -1 }],
-  ["ArrowUp", { x: 0, y: 1 }],
-]);
-
-export function arrowDirection(key: string) {
-  return arrows.get(key);
+export function onClick(id: string, act: () => void) {
+  element(id).addEventListener("click", act);
 }
 
-let noticeTimer: number;
-export function notify(message: string) {
-  const notice = element("notice");
-  notice.hidden = false;
-  notice.textContent = message;
-  clearTimeout(noticeTimer);
-  noticeTimer = window.setTimeout(() => (notice.hidden = true), 3000);
+export function layoutBox(node: HTMLElement): Box {
+  const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = node;
+  return { x, y, width, height };
+}
+
+export function isGone(node: Element) {
+  return getComputedStyle(node).visibility === "hidden" || !!node.closest("[inert]");
 }

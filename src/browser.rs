@@ -1,317 +1,240 @@
-//! Single-threaded Wasm bridge. The host writes only a model and bounded inputs.
+//! What the page can call. Results are addresses in the memory of this module.
+#[cfg(feature = "bench")]
+mod benchmark;
+
 use crate::{
     ball::Ball,
-    live::{challenge, event as input, Live, State},
-    physics::{Command, Grab, Load, Vec2, JETS},
-    pilot::{Pilot, FLOATS, HIDDEN, INPUTS},
-    suite::half,
+    live::{Action, LiveFlight},
+    physics::{half_viewport, Body, Placement, Pose, Vec2, JET_COUNT},
+    pilot::{Pilot, INPUTS, MEMORY_CELLS},
+    recovery::Trial,
+    state::FlightState,
 };
-use std::cell::RefCell;
+use std::{cell::RefCell, iter, ptr};
 
-// Packet ranges mirror the browser's Field enum.
-const REQUESTS: usize = 16;
-const MEMORY: usize = REQUESTS + JETS.len();
-const END: usize = MEMORY + HIDDEN;
+const PILOT_SIZE: usize = Pilot::FLOAT_COUNT * size_of::<f32>();
 const MAX_COPIES: usize = if cfg!(feature = "bench") { 4096 } else { 511 };
-const POSE_PAIR: usize = 6;
+const RACE_PUSH_POINT: Vec2 = Vec2::new(0.1, 0.14);
 
-struct App {
-    #[cfg(feature = "bench")]
-    benchmark: crate::benchmark::Batch,
-    model: Pilot,
-    live: Live,
-    copies: Vec<State>,
-    poses: Vec<f32>,
+const FIELDS: usize = 16;
+/// The fields of `encode`, the command and the memory. The page knows this layout.
+type Packet = [f32; FIELDS + JET_COUNT + MEMORY_CELLS];
+
+struct Session {
+    pilot: Pilot,
+    live: LiveFlight,
+    packet: Packet,
     prediction: Vec<f32>,
-    replay: Vec<f32>,
-    packet: [f32; END],
+    replay: Vec<Placement>,
+    copies: Vec<FlightState>,
+    frames: Vec<[Placement; 2]>,
+    #[cfg(feature = "bench")]
+    benchmark: crate::benchmark::Benchmark,
 }
-
-const MODEL_BYTES: usize = FLOATS * size_of::<f32>();
 
 thread_local! {
-    static APP: RefCell<Option<App>> = const { RefCell::new(None) };
-    static WEIGHTS: RefCell<[u8; MODEL_BYTES]> = const { RefCell::new([0; MODEL_BYTES]) };
+    static PILOT_BYTES: RefCell<[u8; PILOT_SIZE]> = const { RefCell::new([0; PILOT_SIZE]) };
+    static SESSION: RefCell<Option<Session>> = const { RefCell::new(None) };
 }
 
-fn with<R>(f: impl FnOnce(&mut App) -> R) -> R {
-    APP.with_borrow_mut(|app| f(app.as_mut().unwrap()))
+fn with_session<Output>(run: impl FnOnce(&mut Session) -> Output) -> Output {
+    SESSION.with_borrow_mut(|session| run(session.as_mut().unwrap()))
 }
 
+/// The page writes the pilot here before it calls `init`.
 #[no_mangle]
 pub fn weights() -> *mut u8 {
-    WEIGHTS.with_borrow_mut(|b| b.as_mut_ptr())
+    PILOT_BYTES.with_borrow_mut(|bytes| bytes.as_mut_ptr())
 }
 
 #[no_mangle]
-pub fn init(w: f32, h: f32) {
-    let model = WEIGHTS.with_borrow(|b| Pilot::parse(b).unwrap());
-    let live = Live::new(State::new(&model, half([w, h])));
-    APP.set(Some(App {
-        #[cfg(feature = "bench")]
-        benchmark: Default::default(),
-        model,
+pub fn init(width_px: f32, height_px: f32) {
+    let pilot = PILOT_BYTES.with_borrow(|bytes| Pilot::parse(bytes).unwrap());
+    let body = Body::new(half_viewport([width_px, height_px]), Pose::default());
+    let live = LiveFlight::new(FlightState::new(body, &pilot));
+    SESSION.set(Some(Session {
+        pilot,
         live,
-        copies: vec![],
-        poses: vec![],
+        packet: [0.; _],
         prediction: vec![],
         replay: vec![],
-        packet: [0.; END],
+        copies: vec![],
+        frames: vec![],
+        #[cfg(feature = "bench")]
+        benchmark: Default::default(),
     }));
 }
 
 #[no_mangle]
 pub fn event(kind: u32, x: f32, y: f32, z: f32, w: f32) {
-    with(|app| {
-        let live = &mut app.live;
-        let body = &mut live.state.body;
-        let point = Vec2::new(x, y);
-        match kind {
-            input::POWER => {
-                live.powered = !live.powered;
-                if !live.powered {
-                    live.state.requested = Command::default();
-                }
-            }
-            input::GRAVITY => body.gravity = -body.gravity,
-            input::MASK => body.broken = x as u8,
-            input::LOAD => body.set_load(Load { mass: z, at: point }),
-            input::GRAB => {
-                live.grab = Some(Grab {
-                    at: Vec2::new(z, w),
-                    target: point,
-                })
-            }
-            input::RELEASE => live.grab = None,
-            input::RESIZE => {
-                body.resize(half([x, y]));
-                live.ball = None;
-            }
-            input::LEGACY_SHOT | input::SHOT => {
-                let velocity = Vec2::new(z, w);
-                let ball = if kind == input::LEGACY_SHOT {
-                    Ball::launch(point, velocity)
-                } else {
-                    Ball::sling(point, velocity)
-                };
-                if live.ball.is_none() && ball.active && !ball.overlaps(body.pose()) {
-                    live.ball = Some(ball);
-                }
-                return;
-            }
-            input::THROW => body.impulse(body.c, point * body.mass),
-            input::FLING => live.fling(point),
-            _ => return,
-        }
-        live.disturb();
-    })
-}
-
-/// [point count, hit, launch x, launch y, ...one position per tick].
-#[no_mangle]
-pub fn aim(x: f32, y: f32, vx: f32, vy: f32) -> *const f32 {
-    with(|app| {
-        let Some(p) = Ball::placement(Vec2::new(x, y), &app.live.state.body) else {
-            return std::ptr::null();
-        };
-        let ball = Ball::sling(p, Vec2::new(vx, vy));
-        let path = &mut app.prediction;
-        path.clear();
-        path.extend([0., 0.]);
-        let hit = app
-            .live
-            .predict_shot(&app.model, ball, |p| path.extend([p.x, p.y]));
-        path[0] = (path.len() / 2 - 1) as f32;
-        path[1] = hit as u8 as f32;
-        path.as_ptr()
-    })
+    if let Some(action) = Action::decode(kind, x, y, z, w) {
+        with_session(|session| session.live.apply(action));
+    }
 }
 
 #[no_mangle]
-pub fn step(n: u32) {
-    with(|app| {
-        for _ in 0..n {
-            app.live.advance(&app.model)
+pub fn step(ticks: u32) {
+    with_session(|session| {
+        for _ in 0..ticks {
+            session.live.step(&session.pilot);
         }
     })
 }
 
 #[no_mangle]
 pub fn packet() -> *mut f32 {
-    with(|app| app.packet.as_mut_ptr())
+    with_session(|session| session.packet.as_mut_ptr())
 }
 
 #[no_mangle]
 pub fn read() -> *mut f32 {
-    with(|app| {
-        let live = &app.live;
-        let state = &live.state;
-        let pose = state.body.pose();
-        let packet = &mut app.packet;
-        packet[..REQUESTS].copy_from_slice(&[
-            pose.p.x,
-            pose.p.y,
-            pose.angle,
-            pose.v.x,
-            pose.v.y,
-            pose.spin,
-            live.powered as u8 as f32,
-            live.held as u8 as f32,
-            live.contact as u8 as f32,
-            state.body.gravity,
-            state.body.broken as f32,
-            state.tick as f32,
-            live.ball.is_some() as u8 as f32,
-            live.ball.map_or(0., |ball| ball.p.x),
-            live.ball.map_or(0., |ball| ball.p.y),
-            live.release.tick as f32,
-        ]);
-        packet[REQUESTS..MEMORY].copy_from_slice(&state.requested);
-        packet[MEMORY..END].copy_from_slice(&state.hidden);
-        packet.as_mut_ptr()
+    with_session(|session| {
+        session.packet = encode(&session.live);
+        session.packet.as_mut_ptr()
+    })
+}
+
+fn encode(live: &LiveFlight) -> Packet {
+    let state = &live.state;
+    let pose = state.body.pose();
+    let ball = live.ball.map(|ball| ball.position);
+    let fields: [f32; FIELDS] = [
+        pose.position.x,
+        pose.position.y,
+        pose.angle,
+        pose.velocity.x,
+        pose.velocity.y,
+        pose.spin,
+        f32::from(live.powered),
+        f32::from(live.settled),
+        f32::from(live.contact),
+        state.body.gravity,
+        f32::from(state.body.broken_jets),
+        state.tick as f32,
+        f32::from(ball.is_some()),
+        ball.unwrap_or_default().x,
+        ball.unwrap_or_default().y,
+        live.release.tick as f32,
+    ];
+    let mut packet = [0.; _];
+    packet[..FIELDS].copy_from_slice(&fields);
+    packet[FIELDS..FIELDS + JET_COUNT].copy_from_slice(&state.command);
+    packet[FIELDS + JET_COUNT..].copy_from_slice(&state.memory);
+    packet
+}
+
+/// Returns the number of points, whether the shot hits, and the points. Null if there is no room.
+#[no_mangle]
+pub fn aim(x: f32, y: f32, velocity_x: f32, velocity_y: f32) -> *const f32 {
+    with_session(|session| {
+        let live = &session.live;
+        let Some(start) = Ball::nearest_free_position(Vec2::new(x, y), &live.state.body) else {
+            return ptr::null();
+        };
+        let ball = Ball::heavy(start, Vec2::new(velocity_x, velocity_y));
+        let shot = live.predict_shot(&session.pilot, ball);
+        let prediction = &mut session.prediction;
+        prediction.clear();
+        prediction.extend([shot.path.len() as f32, f32::from(shot.hits)]);
+        prediction.extend(shot.path.iter().flat_map(|point| [point.x, point.y]));
+        prediction.as_ptr()
     })
 }
 
 #[no_mangle]
-pub fn parity() {
-    with(|app| {
-        let mut h = app.packet[INPUTS..INPUTS + HIDDEN].try_into().unwrap();
-        let cmd = app
-            .model
-            .request(app.packet[..INPUTS].try_into().unwrap(), &mut h);
-        app.packet[..cmd.len()].copy_from_slice(&cmd);
-        app.packet[cmd.len()..cmd.len() + HIDDEN].copy_from_slice(&h);
-    })
-}
-
-#[no_mangle]
-pub fn crowd(count: usize) {
-    with(|app| {
-        app.copies.clear();
-        app.copies.resize(count.min(MAX_COPIES), app.live.state);
-        app.poses.resize(app.copies.len() * POSE_PAIR, 0.);
-    })
-}
-
-#[no_mangle]
-pub fn scatter(i: usize) {
-    with(|app| {
-        let s = &mut app.copies[i];
-        let p = &app.packet;
-        let mut pose = s.body.pose();
-        pose.p = Vec2::new(p[0], p[1]);
-        pose.v = Vec2::new(p[2], p[3]);
-        pose.angle = p[4];
-        pose.spin = p[5];
-        s.body.set_pose(pose);
-    })
-}
-
-#[no_mangle]
-pub fn crowd_step(n: u32) -> *const f32 {
-    with(|app| {
-        for (copy, out) in app
-            .copies
-            .iter_mut()
-            .zip(app.poses.chunks_exact_mut(POSE_PAIR))
-        {
-            for t in 0..n {
-                if t + 1 == n {
-                    let prev = copy.body.pose();
-                    out[..3].copy_from_slice(&[prev.p.x, prev.p.y, prev.angle]);
-                }
-                copy.step(&app.model, true, None);
-            }
-            let p = copy.body.pose();
-            out[3..].copy_from_slice(&[p.p.x, p.p.y, p.angle]);
+pub fn trial(broken_jets: u8) -> u32 {
+    with_session(|session| {
+        let mut release = session.live.release;
+        release.body.broken_jets = broken_jets;
+        let trial = Trial::run(release, &session.pilot);
+        session.replay.clear();
+        for recovery in iter::once(&trial.flight).chain(&trial.rescue) {
+            let placements = recovery.path.iter().map(Pose::placement);
+            session.replay.extend(placements);
         }
-        app.poses.as_ptr()
-    })
-}
-
-#[no_mangle]
-pub fn trial(mask: u8) -> u32 {
-    with(|app| {
-        let result = challenge(app.live.release, &app.model, mask);
-        app.replay.clear();
-        for path in [result.pilot_path, result.rescue_path] {
-            for p in path {
-                app.replay.extend([p.p.x, p.p.y, p.angle]);
-            }
-        }
-        if result.recovered {
-            1
-        } else if result.rescue {
-            2
-        } else if result.impossible {
-            3
-        } else {
-            0
-        }
+        trial.verdict as u32
     })
 }
 
 #[no_mangle]
 pub fn replay() -> *const f32 {
-    with(|app| app.replay.as_ptr())
+    with_session(|session| session.replay.as_ptr().cast())
 }
 
-/// Both pilots start at the same release with one off-center launch impulse.
 #[no_mangle]
-pub fn race_start(x: f32, y: f32, vx: f32, vy: f32) {
-    with(|app| {
-        let mut state = State::new(&app.model, app.live.state.body.half);
-        let start = Vec2::new(x, y);
-        let grip = Vec2::new(0.1, 0.14);
-        state.body.c = start;
-        state.body.impulse(start + grip, Vec2::new(vx, vy));
-        app.live = Live::new(state);
+pub fn crowd(count: usize) {
+    with_session(|session| {
+        let count = count.min(MAX_COPIES);
+        session.copies.clear();
+        session.copies.resize(count, session.live.state);
+        session.frames.resize(count, Default::default());
     })
 }
 
-/// Compare an external pilot with identical physics and scoring in a fresh instance.
 #[no_mangle]
-pub fn compare_step() {
-    with(|app| {
-        let requested: Command = app.packet[..JETS.len()].try_into().unwrap();
-        app.live.external_step(requested)
+pub fn scatter(copy: usize) {
+    with_session(|session| {
+        let [x, y, velocity_x, velocity_y, angle, spin, ..] = session.packet;
+        session.copies[copy].body.set_pose(Pose {
+            position: Vec2::new(x, y),
+            velocity: Vec2::new(velocity_x, velocity_y),
+            angle,
+            spin,
+        });
+    })
+}
+
+#[no_mangle]
+pub fn crowd_step(ticks: u32) -> *const f32 {
+    with_session(|session| {
+        for (copy, frame) in session.copies.iter_mut().zip(&mut session.frames) {
+            copy.step_frame(&session.pilot, ticks, frame);
+        }
+        session.frames.as_ptr().cast()
+    })
+}
+
+#[no_mangle]
+pub fn race_start(x: f32, y: f32, velocity_x: f32, velocity_y: f32) {
+    with_session(|session| {
+        let position = Vec2::new(x, y);
+        let pose = Pose {
+            position,
+            ..Pose::default()
+        };
+        let mut body = Body::new(session.live.state.body.half_viewport, pose);
+        body.apply_impulse(
+            position + RACE_PUSH_POINT,
+            Vec2::new(velocity_x, velocity_y),
+        );
+        session.live = LiveFlight::new(FlightState::new(body, &session.pilot));
     })
 }
 
 #[no_mangle]
 pub fn fork() {
-    with(|app| {
-        app.live = Live::new(app.live.release);
-        app.live.disturb();
+    with_session(|session| {
+        session.live = LiveFlight::new(session.live.release);
+        session.live.begin_recovery();
     })
 }
 
-#[cfg(feature = "bench")]
-mod measurements {
-    use super::with;
+#[no_mangle]
+pub fn compare_step() {
+    with_session(|session| {
+        let command = *session.packet.first_chunk().unwrap();
+        session.live.step_with(command);
+    })
+}
 
-    #[no_mangle]
-    pub fn bench_reset(count: usize, masks: bool) {
-        with(|app| app.benchmark.reset(&app.model, count, masks));
-    }
-
-    #[no_mangle]
-    pub fn bench_run(kind: u32, iterations: u32) {
-        with(|app| app.benchmark.run(&app.model, kind, iterations));
-    }
-
-    #[no_mangle]
-    pub fn bench_packets() -> *const f32 {
-        with(|app| app.benchmark.packets().as_ptr())
-    }
-
-    #[no_mangle]
-    pub fn bench_read() -> *const f32 {
-        with(|app| app.benchmark.snapshot().as_ptr())
-    }
-
-    #[no_mangle]
-    pub fn bench_poses() -> *const f32 {
-        with(|app| app.benchmark.poses().as_ptr())
-    }
+#[no_mangle]
+pub fn parity() {
+    with_session(|session| {
+        let (observation, rest) = session.packet.split_first_chunk::<INPUTS>().unwrap();
+        let mut memory = *rest.first_chunk().unwrap();
+        let command = session.pilot.decide(observation, &mut memory);
+        let (head, rest) = session.packet.split_at_mut(JET_COUNT);
+        head.copy_from_slice(&command);
+        rest[..MEMORY_CELLS].copy_from_slice(&memory);
+    })
 }

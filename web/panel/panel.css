@@ -1,0 +1,135 @@
+#panel {
+  --paused: 0;
+  --safe-bottom: 0px;
+  --closeup-top: calc(50% - 235px);
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(8 * var(--cell));
+  height: 100%;
+  pointer-events: none;
+}
+#panel.paused {
+  --paused: 1;
+}
+#panel-canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#panel:is([data-page="fly"], [data-page="review"]) #panel-canvas {
+  pointer-events: auto;
+}
+#panel-content {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+#panel-content.shown {
+  visibility: visible;
+}
+#panel-content > * {
+  position: absolute;
+  pointer-events: auto;
+}
+.moving #panel-content * {
+  pointer-events: none;
+}
+
+#panel-toggle {
+  position: absolute;
+  right: 0;
+  bottom: var(--safe-bottom);
+  display: block;
+  width: auto;
+}
+#panel:not(.live) #panel-toggle {
+  background: var(--paper);
+  box-shadow: inset 1px 1px var(--ink);
+}
+#panel-toggle span {
+  display: block;
+  margin: 0 60px 0 18px;
+  white-space: nowrap;
+}
+.moving #panel-toggle span {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 90ms linear;
+}
+.used #panel-toggle {
+  width: var(--cell);
+}
+.used #panel-toggle span {
+  display: none;
+}
+.moving:not(.used) #panel-toggle::after {
+  visibility: hidden;
+}
+#panel-toggle svg {
+  position: absolute;
+  right: calc(var(--cell) / 2 - 12px);
+  top: calc(var(--cell) / 2 - 12px);
+  transition-delay: 70ms;
+}
+#panel-toggle.over svg {
+  transform: rotate(90deg);
+}
+[data-page="closed"] #panel-toggle svg {
+  transform: scale(0) rotate(-90deg);
+  transition: transform 130ms var(--ease);
+}
+
+#caption {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--cell) + var(--safe-bottom));
+  padding: 17px 0;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  transition: transform 200ms var(--ease);
+}
+.moving #caption {
+  visibility: hidden;
+}
+#caption.high {
+  color: white;
+  mix-blend-mode: difference;
+}
+
+@media (min-width: 700px) and (min-height: 641px) {
+  #caption.high {
+    bottom: calc(100% - var(--closeup-top) - 4 * var(--cell) - 44px);
+  }
+}
+@media (max-width: 359px) {
+  #panel-toggle {
+    width: var(--cell);
+  }
+  #panel-toggle span {
+    display: none;
+  }
+}
+@media (max-height: 640px) {
+  #panel {
+    --closeup-top: calc(50% - 198px);
+  }
+}
+@media (max-height: 520px) {
+  #panel {
+    --closeup-top: calc(50% - 144px);
+  }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  :root {
+    --cell: min(12.5vw, 56px, (100vh - 324px) / 6);
+  }
+  #panel {
+    --safe-bottom: env(safe-area-inset-bottom);
+    --closeup-top: calc(0.5 * var(--cell) + 11px);
+    width: 100%;
+    height: calc(6 * var(--cell) + 124px + var(--safe-bottom));
+  }
+  #caption {
+    padding: 11px 0;
+  }
+}

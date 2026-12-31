@@ -1,37 +1,51 @@
-import { model } from "./engine";
+import { MODEL } from "./weights";
 
-type Frame = [time: number, work: number, poseAge: number, tick: number];
-type Input = [time: number, tick: number, displayTime: number];
+const MAX_FRAMES = 12_000;
+const MAX_INPUTS = 10_000;
+
+type FrameTiming = [time: number, work: number, poseAge: number, tick: number];
+type InputTiming = [time: number, tick: number, displayed: number];
 
 export class Timings {
-  private poseTime = 0;
-  private frames: Frame[] = [];
-  private inputs: Input[] = [];
-  readonly pending: [time: number, tick: number][] = [];
+  private frames: FrameTiming[] = [];
+  private inputs: InputTiming[] = [];
+  private waiting: [time: number, tick: number][] = [];
+  private poseTime = performance.now();
 
-  capture() {
-    return { frames: this.frames, inputs: this.inputs, model };
+  get hasWaitingInput() {
+    return this.waiting.length > 0;
+  }
+
+  toJSON() {
+    return { frames: this.frames, inputs: this.inputs, model: MODEL };
   }
 
   reset() {
-    this.inputs.length = this.frames.length = this.pending.length = 0;
+    this.frames = [];
+    this.inputs = [];
+    this.forgetInput();
   }
 
-  rendered(steps: number, poseTime: number) {
+  forgetInput() {
+    this.waiting = [];
+  }
+
+  addInput(time: number, tick: number) {
+    this.waiting.push([time, tick]);
+  }
+
+  markDrawn(poseTime: number, moved: boolean) {
     this.poseTime = poseTime;
-    const display = performance.now();
-    if (steps) {
-      for (const [timestamp, at] of this.pending) {
-        if (this.inputs.length >= 10000) break;
-        this.inputs.push([timestamp, at, display]);
-      }
-      this.pending.length = 0;
-    }
+    if (!moved) return;
+    const now = performance.now();
+    const room = MAX_INPUTS - this.inputs.length;
+    for (const [time, tick] of this.waiting.slice(0, room)) this.inputs.push([time, tick, now]);
+    this.forgetInput();
   }
 
-  record(time: number, start: number, tick: number) {
-    if (this.frames.length >= 12000) return;
+  addFrame(time: number, started: number, tick: number) {
+    if (this.frames.length >= MAX_FRAMES) return;
     const now = performance.now();
-    this.frames.push([time, now - start, Math.max(0, now - this.poseTime), tick]);
+    this.frames.push([time, now - started, Math.max(0, now - this.poseTime), tick]);
   }
 }

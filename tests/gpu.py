@@ -1,4 +1,4 @@
-"""Run as python tests/gpu.py path/to/pilot.bin after npm ci."""
+"""Compare the WebGPU crowd with PyTorch and native Rust in headless Chromium."""
 
 import argparse
 import hashlib
@@ -13,43 +13,58 @@ import torch
 from browser import chromium, serve
 from parity import packets
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from training.pilot import BASE_INERTIA, JETS, OBSERVATIONS, Dynamics, Pilot, advance
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
+from thrustify.dynamics import BASE_INERTIA, JETS, Dynamics, advance
+from thrustify.pilot import OBSERVATIONS, Pilot
+
+from evaluation.toolchain import cargo_build
+
+SOFTWARE_WEBGPU = (
+    "--enable-unsafe-webgpu",
+    "--enable-features=Vulkan",
+    "--use-angle=swiftshader",
+    "--use-vulkan=swiftshader",
+    "--enable-unsafe-swiftshader",
+)
+PAGE = '<link rel="icon" href="data:,"><canvas width="800" height="450"></canvas>'
 
 
 @torch.no_grad()
-def torch_fixtures(model_path: Path, directory: Path):
-    model, _ = Pilot.load(model_path)
-    pose, inputs, target = packets(model)
+def write_torch_fixtures(model_path: Path, directory: Path) -> None:
+    pilot, _ = Pilot.load(model_path)
+    pose, inputs, expected = packets(pilot)
     inputs.numpy().tofile(directory / "packets.bin")
-    target.numpy().tofile(directory / "expected.bin")
-    prior = inputs[:, OBSERVATIONS - JETS : OBSERVATIONS]
-    state = inputs[:, OBSERVATIONS:]
-    # Keep all bodies clear of the walls through the first integration interval.
-    rows = len(inputs)
-    pose[:, 0:2].clamp_(-2, 2)
-    gravity = torch.randint(0, 2, (rows,)).float() * 10 - 5
-    mask = torch.randint(0, 1 << JETS, (rows,))
-    enabled = ((mask[:, None] >> torch.arange(JETS)) & 1) == 0
-    extra = torch.rand(rows) / 4
-    mass = 1 + extra
-    lx = torch.rand(rows) - 0.5
-    ly = (torch.rand(rows) - 0.5) / 3
-    qx, qy = lx * extra / mass, ly * extra / mass
-    inertia = BASE_INERTIA + extra * (lx**2 + ly**2) - mass * (qx**2 + qy**2)
-    dynamics = Dynamics(gravity, enabled, mass, qx, qy, inertia)
-    command, _ = model.request(pose, prior, state)
+    expected.numpy().tofile(directory / "expected.bin")
+
+    # Keep every button clear of the walls.
+    pose[:, :2].clamp_(-2, 2)
+    last_command = inputs[:, OBSERVATIONS - JETS : OBSERVATIONS]
+    memory = inputs[:, OBSERVATIONS:]
+    command, _ = pilot.decide(pose, last_command, memory)
+    conditions, dynamics = random_conditions(len(pose))
     after = advance(pose, command, dynamics, 1)
-    torch.cat(
-        (pose, torch.stack((gravity, mask, extra, lx, ly), 1), after[:, :2]), 1
-    ).numpy().tofile(directory / "steps.bin")
+    steps = torch.cat((pose, conditions, after[:, :2]), 1)
+    steps.numpy().tofile(directory / "steps.bin")
 
 
-def native_fixtures(model_path: Path, directory: Path):
-    """Generate whole throws with the same scalar Rust core used by replay."""
+def random_conditions(count: int) -> tuple[torch.Tensor, Dynamics]:
+    gravity = torch.randint(0, 2, (count,)).float() * 10 - 5
+    broken = torch.randint(0, 1 << JETS, (count,))
+    load = torch.rand(count) / 4
+    load_x = torch.rand(count) - 0.5
+    load_y = (torch.rand(count) - 0.5) / 3
+    conditions = torch.stack((gravity, broken, load, load_x, load_y), 1)
 
-    subprocess.run(["cargo", "build", "--locked", "--release", "--lib"], check=True)
-    fixture = directory / "reference"
+    enabled = ((broken[:, None] >> torch.arange(JETS)) & 1) == 0
+    mass = 1 + load
+    offset_x, offset_y = load_x * load / mass, load_y * load / mass
+    inertia = BASE_INERTIA + load * (load_x**2 + load_y**2) - mass * (offset_x**2 + offset_y**2)
+    return conditions, Dynamics(gravity, enabled, mass, offset_x, offset_y, inertia)
+
+
+def write_native_fixtures(model_path: Path, directory: Path) -> None:
+    cargo_build("--lib")
+    reference = directory / "reference"
     subprocess.run(
         [
             "rustc",
@@ -60,68 +75,61 @@ def native_fixtures(model_path: Path, directory: Path):
             "--extern",
             "thrustify=target/release/libthrustify.rlib",
             "-o",
-            fixture,
+            reference,
         ],
         check=True,
     )
-    with (directory / "throws.bin").open("wb") as out:
-        subprocess.run([fixture, model_path], stdout=out, check=True)
+    with (directory / "throws.bin").open("wb") as throws:
+        subprocess.run([reference, model_path], stdout=throws, check=True)
 
 
-def build_browser_test(model_path: Path, directory: Path):
-    model_id = hashlib.sha256(model_path.read_bytes()).hexdigest()[:16]
+def build_page(model_path: Path, directory: Path) -> None:
     shutil.copy(model_path, directory / "weights.bin")
     for shader in Path("web/gpu").glob("*.wgsl"):
         shutil.copy(shader, directory)
     subprocess.run(
         [
             "node_modules/.bin/esbuild",
-            "web/gpu/index.ts",
-            f"--define:MODEL_ID={json.dumps(model_id)}",
+            "tests/gpu.js",
+            '--define:MODEL_ID="test"',
             "--format=esm",
             "--bundle",
             f"--outfile={directory}/gpu.js",
         ],
         check=True,
     )
-    (directory / "index.html").write_text(
-        '<link rel="icon" href="data:,"><canvas width="800" height="450"></canvas>'
-    )
+    (directory / "index.html").write_text(PAGE)
 
 
-def verify(directory: Path):
-    flags = (
-        "--enable-unsafe-webgpu",
-        "--enable-features=Vulkan",
-        "--use-angle=swiftshader",
-        "--use-vulkan=swiftshader",
-        "--enable-unsafe-swiftshader",
-    )
-    with serve(directory) as url, chromium(*flags) as browser:
+def compare_in_browser(directory: Path) -> dict:
+    with serve(directory) as url, chromium(*SOFTWARE_WEBGPU) as browser:
         page = browser.new_page()
-        page.on("console", lambda msg: print(msg.text, file=sys.stderr))
+        page.on("console", lambda message: print(message.text, file=sys.stderr))
         page.goto(url)
-        summary = page.evaluate(Path("tests/gpu.js").read_text())
-        summary["chromium"] = browser.version
-        return summary
+        report = page.evaluate("async () => (await import('./gpu.js')).compareWithFixtures()")
+        return report | {"chromium": browser.version}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pilot", type=Path)
+    model_path = parser.parse_args().pilot
+    with TemporaryDirectory() as name:
+        directory = Path(name)
+        write_torch_fixtures(model_path, directory)
+        write_native_fixtures(model_path, directory)
+        build_page(model_path, directory)
+        report = compare_in_browser(directory)
+    report["pilot_sha256"] = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    report["torch"] = torch.__version__
+    print(json.dumps(report, indent=2))
+    assert report["throws"] == 48
+    assert report["count"] == report["steps"] == 10_000
+    assert report["maxCommandError"] < 0.0001
+    assert report["maxMemoryError"] < 0.0001
+    assert report["maxPositionError"] < 0.00001
+    assert report["disputed"] == []
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pilot", type=Path)
-    args = parser.parse_args()
-    with TemporaryDirectory() as tmp:
-        directory = Path(tmp)
-        torch_fixtures(args.pilot, directory)
-        native_fixtures(args.pilot, directory)
-        build_browser_test(args.pilot, directory)
-        result = verify(directory)
-    result["pilot_sha256"] = hashlib.sha256(args.pilot.read_bytes()).hexdigest()
-    result["torch"] = torch.__version__
-    print(json.dumps(result, indent=2))
-    assert result["throws"] == 48
-    assert result["count"] == result["steps"] == 10_000
-    assert result["maxCommandError"] < 0.0001
-    assert result["maxMemoryError"] < 0.0001
-    assert result["maxPositionError"] < 0.00001
-    assert result["disputed"] == []
+    main()

@@ -1,74 +1,96 @@
-"""Calibrate nominal hover and pack the compact controllers."""
+"""Pack compact pilots into JavaScript modules and binary files."""
 
 import json
 from pathlib import Path
 from string import Template
 
 import torch
-from pilot import JETS, OBSERVATIONS, Dynamics, Policy, advance, observe
-from torch import nn
+from thrustify.dynamics import JETS, PHYSICS_HZ, POSITION, Dynamics, advance
+from thrustify.pilot import OBSERVATIONS, Policy, observe
+from torch import Tensor, nn
 
-from .policy import HZ, STEPS, Recipe, SharedPilot
+from .policy import CONTROL_HZ, Design, SharedPilot
+
+ZERO_CHARACTER = 79  # Weights from -46 to 46 stay printable ASCII.
 
 
-def runtime(name: str, **values) -> bytes:
-    template = Path(__file__).with_name(f"{name}-runtime.js.in").read_text()
-    script = "".join(
-        line.strip()
-        for line in template.splitlines()
-        if not line.lstrip().startswith("//")
-    )
-    return Template(script).substitute(values).encode("ascii")
+def pack_mirror(pilot: SharedPilot) -> bytes:
+    design = pilot.design
+    header = b"MG" + bytes((1, CONTROL_HZ, design.width, design.precision.scale))
+    return header + integer_weights(pilot).to(torch.int8).numpy().tobytes()
+
+
+def pack_micro(pilot: SharedPilot) -> bytes:
+    weights = calibrate(integer_weights(pilot), pilot.design)
+    return micro_module(weights, pilot.design)
+
+
+def integer_weights(pilot: SharedPilot) -> Tensor:
+    parameters = nn.utils.parameters_to_vector(pilot.parameters()).detach()
+    return pilot.design.precision.integers(parameters)
 
 
 @torch.no_grad()
-def calibrate(weights, recipe: Recipe):
-    """Choose at most one single-step weight change using only two seconds of nominal hover."""
+def calibrate(weights: Tensor, design: Design) -> Tensor:
+    """Change at most one weight by one step, to hover with the least drift."""
+    precision = design.precision
     step = torch.eye(weights.numel())
     variants = torch.cat([weights[None], weights + step, weights - step])
-    variants = variants.clamp(-recipe.limit, recipe.limit) / recipe.scale
-    n = len(variants)
-    width = recipe.width
-    wi, bi, wo, bo = variants.split(
-        [width * OBSERVATIONS, width, width * JETS, JETS], dim=1
+    variants = variants.clamp(precision.low, precision.high) / precision.scale
+    drift = hover_drift(variants, design.width)
+    return precision.integers(variants[drift.argmin()])
+
+
+def hover_drift(variants: Tensor, width: int) -> Tensor:
+    """The peak drift in two seconds of nominal hover, for each row of weights."""
+    count = len(variants)
+    hidden, hidden_bias, output, output_bias = split_layers(variants, width)
+    hidden = hidden.reshape(count, width, OBSERVATIONS)
+    output = output.reshape(count, JETS, width)
+    nominal = Dynamics.nominal(count)
+    pose = torch.zeros(count, 6)
+    command = torch.zeros(count, JETS)
+    drift = torch.zeros(count)
+    for _ in range(2 * CONTROL_HZ):
+        observation = observe(pose, command).unsqueeze(2)
+        units = (hidden.bmm(observation).squeeze(2) + hidden_bias).tanh()
+        logits = output.bmm(units.unsqueeze(2)).squeeze(2) + output_bias
+        # An upright button is its own mirror image, which averages the jets of a pair.
+        pairs = Policy.throttle(logits.reshape(count, 4, 2).mean(2))
+        command = pairs.repeat_interleave(2, dim=1)
+        pose = advance(pose, command, nominal, PHYSICS_HZ // CONTROL_HZ)
+        drift = torch.maximum(drift, pose[:, POSITION].norm(dim=1))
+    return drift
+
+
+def micro_module(weights: Tensor, design: Design) -> bytes:
+    hidden, hidden_bias, output, output_bias = split_layers(weights, design.width)
+    rows = join_rows([(hidden, hidden_bias), (output, output_bias)])
+    characters = "".join(chr(ZERO_CHARACTER + int(weight)) for weight in rows.tolist())
+    return render_runtime(
+        "micro",
+        WIDTH=design.width,
+        SCALE=design.precision.scale,
+        ZERO=ZERO_CHARACTER,
+        WEIGHTS=json.dumps(characters),
     )
-    wi = wi.reshape(n, width, OBSERVATIONS)
-    wo = wo.reshape(n, JETS, width)
-    physics = Dynamics.nominal(n)
-    pose = torch.zeros(n, 6)
-    prior = torch.zeros(n, JETS)
-    peak = torch.zeros(n)
-    for _ in range(2 * HZ):
-        # At rest both reflected inputs coincide. Average adjacent jets in each pair.
-        x = observe(pose, prior)
-        hidden = (wi.bmm(x.unsqueeze(2)).squeeze(2) + bi).tanh()
-        logits = wo.bmm(hidden.unsqueeze(2)).squeeze(2) + bo
-        prior = Policy.throttle(logits.reshape(n, 4, 2).mean(2)).repeat_interleave(
-            2, dim=1
-        )
-        pose = advance(pose, prior, physics, STEPS)
-        peak = torch.maximum(peak, pose[:, :2].norm(dim=1))
-    return recipe.integers(variants[peak.argmin()])
 
 
-def executable(weights, recipe: Recipe) -> bytes:
-    first = recipe.width * OBSERVATIONS
-    wi, bi, wo, bo = weights.split([first, recipe.width, JETS * recipe.width, JETS])
+def split_layers(weights: Tensor, width: int) -> tuple[Tensor, ...]:
+    return weights.split([width * OBSERVATIONS, width, JETS * width, JETS], dim=-1)
+
+
+def join_rows(layers: list[tuple[Tensor, Tensor]]) -> Tensor:
+    """Flatten layers row by row, with the bias at the end of its row."""
     rows = []
-    for w, b in [(wi, bi), (wo, bo)]:
-        rows.extend(torch.column_stack((w.reshape(len(b), -1), b)).flatten().tolist())
-    packed = "".join(chr(79 + int(n)) for n in rows)
-    return runtime(
-        "micro", WIDTH=recipe.width, SCALE=recipe.scale, WEIGHTS=json.dumps(packed)
-    )
+    for weights, bias in layers:
+        matrix = weights.reshape(len(bias), -1)
+        rows.append(torch.column_stack((matrix, bias)).flatten())
+    return torch.cat(rows)
 
 
-def export(actor: SharedPilot) -> bytes:
-    recipe = actor.recipe
-    weights = recipe.integers(
-        nn.utils.parameters_to_vector(actor.parameters()).detach()
-    )
-    if recipe.recurrent:
-        header = b"MG" + bytes((1, HZ, recipe.width, recipe.scale))
-        return header + weights.to(torch.int8).numpy().tobytes()
-    return executable(calibrate(weights, recipe), recipe)
+def render_runtime(name: str, **values: object) -> bytes:
+    template = Path(__file__).with_name(f"{name}-runtime.js.in").read_text()
+    lines = [line.strip() for line in template.splitlines()]
+    script = "".join(line for line in lines if not line.startswith("//"))
+    return Template(script).substitute(values).encode("ascii")

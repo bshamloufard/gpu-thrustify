@@ -13,7 +13,7 @@
 | Micro, executable | 932 | 730 | 0.07859 | 384/384 | 765/768 (99.61%) | 1.27 / 3.30 |
 | Mirror GRU, model | 904 | 872 | 0.06143 | 384/384 | 767/768 (99.87%) | 1.34 / 2.84 |
 
-Raw size counts the exact artifact on disk. Gzip uses level 9 and mtime zero. Mirror's readable JS inference file adds 2,486 raw bytes. No size includes physics, a JS engine, the application, or working memory. Each shared network runs twice per decision. The validation harness took 3.49 s for Micro, 8.83 s for Mirror, 1.54 s for the full pilot and 6.46 s for Tiny, including Node startup, simulation and writing traces. These single timings include host load. They do not measure browser latency or GPU performance.
+Raw size counts the exact artifact on disk. Gzip uses level 9 and mtime zero. Mirror's readable JS inference file adds 3,078 raw bytes. No size includes physics, a JS engine, the application, or working memory. Each shared network runs twice per decision. The validation harness took 3.49 s for Micro, 8.83 s for Mirror, 1.54 s for the full pilot and 6.46 s for Tiny, including Node startup, simulation and writing traces. These single timings include host load. They do not measure browser latency or GPU performance.
 
 | Validation family | Original Tiny | Full | Micro | Mirror |
 | --- | ---: | ---: | ---: | ---: |
@@ -45,9 +45,9 @@ Mirror gained 22 and lost 25 against the full pilot on the factorial check. Grav
 
 ## What changed in training
 
-Both pilots get the same 15 inputs as the existing neural pilot. Seven features describe visible motion relative to the target and eight carry the prior requested throttles. No controller sees gravity, wall positions, damage, payload, or a hand controller. Each acts at 60 Hz, with four 240 Hz physics intervals per request.
+Both pilots get the same 15 inputs as the existing neural pilot. Seven features describe visible motion relative to the target and eight carry the last command. No controller sees gravity, wall positions, damage, payload, or a hand controller. Each acts at 60 Hz, with four 240 Hz physics intervals per decision.
 
-1. **Exploit left-right symmetry.** Reflect horizontal error and velocity, sine, spin and the prior jet pairs. Run the same network on both views. Swap the mirrored output pairs back and average the logits before applying the bounded throttle function. In a single-seed exploratory comparison at 600 updates, the 10-unit GRU went from 360/384 without reflection to 375/384 with it. This comparison used the same evaluation cases and training budget. Drawing two memory states changes the training random stream.
+1. **Exploit left-right symmetry.** Reflect horizontal error and velocity, sine, spin and the jet pairs of the last command. Run the same network on both views. Swap the mirrored output pairs back and average the logits before applying the bounded throttle function. In a single-seed exploratory comparison at 600 updates, the 10-unit GRU went from 360/384 without reflection to 375/384 with it. This comparison used the same evaluation cases and training budget. Drawing two memory states changes the training random stream.
 2. **Spend the bytes differently.** Mirror uses a shared 10-unit GRU with two independent state vectors. Its six-byte header describes format, version, cadence, width and scale. The remaining 898 bytes store signed coefficients divided by 48, in PyTorch GRUCell and linear layer order. Micro has 22 tanh units and 536 coefficients. Its only memory is the previous command vector. Integer coefficients from −46 to 46 map to printable ASCII at offset 79 and decode at scale 16. The [source template](training/compact/micro-runtime.js.in) produces the compact module.
 3. **Train through physics.** Seed 17 starts with 1,500 synthetic inverse-dynamics updates. Then 256 worlds run 20-decision segments with random initial motion, gravity, faults and loads. Gradients pass through free flight. Late training rounds weights on the forward pass with straight-through gradients. A separate inverted-pose objective rewards thrust away from a wall and corrective torque. It supplies no actions during evaluation. The selected Mirror path spans 1,350 base and 750 refinement updates, or 43,008,000 simulated intervals. Micro spans 1,800 and 600, or 49,152,000. Counts exclude warmup, auxiliary examples, evaluation and search.
 4. **Calibrate the discrete model.** Micro passed development flights but drifted 0.1233 px in one minute before calibration. During export we compare the unchanged vector and each possible single-coordinate ±1 step on two seconds of nominal hover. One coefficient went up by one unit. The actual JS then drifted 0.07859 px in 60 seconds. A longer 900-update calibrated refinement passed 383/384, so the 600-update version stayed frozen.
@@ -105,12 +105,12 @@ The parity test passes 1,024 successive frames through JavaScript and PyTorch, c
 ```js
 import createPilot, { hz } from "./models/micro.mjs";
 
-const request = createPilot();
-const previous = new Float32Array(8);
+const pilot = createPilot();
+const lastCommand = new Float32Array(8);
 function decide(x, y, vx, vy, angle, spin) {
-  previous.set(request([x, y, vx, vy, angle, spin], previous));
-  return previous.slice();
+  lastCommand.set(pilot([x, y, vx, vy, angle, spin], lastCommand));
+  return lastCommand.slice();
 }
 ```
 
-Use one instance per body. Start with zero prior commands and call once per decision at `hz`. Positions are in button widths from center with y up, velocities in widths per second, angles in radians and spin in radians per second. For Mirror, pass the model as a Uint8Array to `decode` from the separate runtime, then use the returned factory and cadence the same way.
+Use one instance per body. Start with a zero `lastCommand` and call once per decision at `hz`. Positions are in button widths from center with y up, velocities in widths per second, angles in radians and spin in radians per second. For Mirror, pass the model as a Uint8Array to `decode` from the separate runtime, then use the returned factory and cadence the same way.

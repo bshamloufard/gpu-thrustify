@@ -1,128 +1,145 @@
-pub use crate::physics::Command;
-use crate::physics::{valid_command, Body, Grab, Pose, Vec2, HZ, PX};
-use crate::score::{Outcome, Score, DEADLINE};
-use crate::suite::{half, Case, Change};
+//! Flies the cases of a suite. A recorded flight can be checked without its controller.
+use crate::{
+    controller::Controller,
+    physics::{
+        half_viewport, is_valid_command, Body, Command, Grab, Pose, Vec2, BUTTON_WIDTH_PX,
+        JET_COUNT, TICKS_PER_SECOND,
+    },
+    score::{Outcome, Score, DEADLINE_TICKS},
+    suite::{redraw, Case, Change},
+};
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Debug, PartialEq)]
+const CASE_GRIP: Vec2 = Vec2::new(0.3, 0.);
+const IDLE_TICKS: u32 = 60 * TICKS_PER_SECOND;
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Flight {
     pub case: Case,
-    pub hz: u32,
-    pub requests: Vec<Command>,
+    #[serde(rename = "hz")]
+    pub decisions_per_second: u32,
+    #[serde(rename = "requests")]
+    pub commands: Vec<Command>,
     pub release: Pose,
     pub outcome: Outcome,
 }
 
 impl Flight {
-    /// Reconstruct the input from the suite, then consume every request exactly once.
     pub fn verify(&self) -> bool {
-        if !matches!(self.hz, 60 | 120) {
+        if !matches!(self.decisions_per_second, 60 | 120) {
             return false;
         }
-        let Some(case) = crate::suite::canonical(&self.case) else {
+        let Some(case) = redraw(&self.case) else {
             return false;
         };
-        if case != self.case {
-            return false;
-        }
-        let mut tape = self.requests.iter().copied();
-        let replay = run(
-            case,
-            self.hz,
-            |_, _| tape.next().unwrap_or([f32::NAN; 8]),
-            [0.; 8],
-        );
-        tape.next().is_none() && !replay.outcome.invalid && replay == *self
+        let mut commands = self.commands.iter().copied();
+        let replay = Controller::new(self.decisions_per_second, |_, _| {
+            commands.next().unwrap_or([f32::NAN; JET_COUNT])
+        });
+        let flight = fly(case, replay);
+        !flight.outcome.invalid && flight == *self
     }
 }
 
-pub fn run(
-    case: Case,
-    hz: u32,
-    mut decide: impl FnMut(&Body, Command) -> Command,
-    mut requested: Command,
-) -> Flight {
-    assert!(matches!(hz, 60 | 120));
-    let mut body = Body::new(half(case.size), case.start);
-    body.gravity = case.gravity;
-    let mut powered = true;
-    let mut grab = None;
-    let mut requests = vec![];
+pub fn fly(case: Case, mut controller: Controller) -> Flight {
+    assert!(matches!(controller.decisions_per_second, 60 | 120));
+    let mut world = World::new(&case, controller.initial_command);
+    let mut commands = vec![];
     let mut release = case.start;
     let mut score = Score::default();
-    let mut events = case.events.iter().peekable();
-    let boundary = case.events.last().map_or(0, |event| event.tick);
-    for tick in 0..boundary + DEADLINE {
-        while let Some(event) = events.next_if(|e| e.tick == tick) {
-            match event.change {
-                Change::Power(on) => {
-                    powered = on;
-                    if !on {
-                        requested = [0.; 8]
-                    }
-                }
-                Change::Break(mask) => body.broken = mask,
-                Change::Reverse => body.gravity = -body.gravity,
-                Change::Resize(size) => {
-                    body.resize(half(size));
-                }
-                Change::Attach(load) => body.set_load(load),
-                Change::Grab(target) => {
-                    grab = Some(Grab {
-                        at: Vec2::new(0.3, 0.),
-                        target,
-                    })
-                }
-                Change::Release => grab = None,
-            }
+    let release_tick = case.events.last().map_or(0, |event| event.tick);
+    for tick in 0..release_tick + DEADLINE_TICKS {
+        for event in case.events.iter().filter(|event| event.tick == tick) {
+            world.apply(&event.change);
         }
-        if tick == boundary {
-            release = body.pose();
-            score = Score::new(release, body.touching() || grab.is_some());
+        if tick == release_tick {
+            release = world.body.pose();
+            score = Score::new(release, world.grab.is_some() || world.body.touching());
         }
-        if powered && tick % (HZ as u32 / hz) == 0 {
-            requested = decide(&body, requested);
-            if !valid_command(&requested) {
-                score.step(body.pose(), true, requested);
+        if world.powered && controller.decision_due(tick) {
+            world.command = controller.decide(&world.body, world.command);
+            if !is_valid_command(&world.command) {
+                score.step(world.body.pose(), true, world.command);
                 break;
             }
-            requests.push(requested);
+            commands.push(world.command);
         }
-        let contact = body.step(requested, grab);
-        if tick >= boundary {
-            score.step(body.pose(), contact || grab.is_some(), requested)
+        let contact = world.body.step(world.command, world.grab);
+        if tick >= release_tick {
+            let blocked = contact || world.grab.is_some();
+            score.step(world.body.pose(), blocked, world.command);
         }
     }
     Flight {
         case,
-        hz,
-        requests,
+        decisions_per_second: controller.decisions_per_second,
+        commands,
         release,
         outcome: score.finish(),
     }
 }
 
-pub fn idle(
-    hz: u32,
-    mut decide: impl FnMut(&Body, Command) -> Command,
-    mut requested: Command,
-) -> Option<f32> {
-    let mut body = Body::default();
-    let mut peak = 0_f32;
-    for tick in 0..60 * HZ as u32 {
-        if tick % (HZ as u32 / hz) == 0 {
-            requested = decide(&body, requested)
+struct World {
+    body: Body,
+    command: Command,
+    powered: bool,
+    grab: Option<Grab>,
+}
+
+impl World {
+    fn new(case: &Case, command: Command) -> Self {
+        let mut body = Body::new(half_viewport(case.viewport_px), case.start);
+        body.gravity = case.gravity;
+        Self {
+            body,
+            command,
+            powered: true,
+            grab: None,
         }
-        if !valid_command(&requested) {
-            return None;
-        }
-        body.step(requested, None);
-        let drift = body.pose().p.length() * PX;
-        if !drift.is_finite() {
-            return None;
-        }
-        peak = peak.max(drift);
     }
-    Some(peak)
+
+    fn apply(&mut self, change: &Change) {
+        match *change {
+            Change::Break(broken_jets) => self.body.broken_jets = broken_jets,
+            Change::Reverse => self.body.gravity = -self.body.gravity,
+            Change::Resize(viewport_px) => self.body.resize(half_viewport(viewport_px)),
+            Change::Attach(load) => self.body.set_load(load),
+            Change::Power(powered) => {
+                self.powered = powered;
+                if !powered {
+                    self.command = Command::default();
+                }
+            }
+            Change::Grab(hand) => {
+                self.grab = Some(Grab {
+                    grip: CASE_GRIP,
+                    hand,
+                })
+            }
+            Change::Release => self.grab = None,
+        }
+    }
+}
+
+/// Peak distance from the target while hovering there for a minute. None after a fault.
+pub fn idle_drift_px(mut controller: Controller) -> Option<f32> {
+    let mut body = Body::default();
+    let mut command = controller.initial_command;
+    let mut peak_px = 0f32;
+    for tick in 0..IDLE_TICKS {
+        if controller.decision_due(tick) {
+            command = controller.decide(&body, command);
+        }
+        if !is_valid_command(&command) {
+            return None;
+        }
+        body.step(command, None);
+        let distance_px = body.pose().position.length() * BUTTON_WIDTH_PX;
+        if !distance_px.is_finite() {
+            return None;
+        }
+        peak_px = peak_px.max(distance_px);
+    }
+    Some(peak_px)
 }

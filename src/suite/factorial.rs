@@ -1,55 +1,50 @@
-//! Public diagnostic crossing every supported fault and payload combination.
-use super::{half, Case, Change, Event, Family, Random, Split, SIZES, VERSION};
-use crate::physics::{Load, Vec2};
+//! Diagnostic split with every combination of jet, load, reversal, resize and timing once.
+use super::{
+    public_seed, random::Random, Case, Family, Mixture, Split, LOAD_HEIGHTS, LOAD_MASSES,
+    LOAD_SIDES, MAX_THROW_SPEED, VIEWPORTS_PX,
+};
+use crate::physics::{half_viewport, Load, Vec2, JET_COUNT};
 
-const MASSES: [f32; 4] = [0.05, 0.10, 0.20, 0.25];
-const HEIGHTS: [f32; 3] = [0., 1. / 6., -1. / 6.];
-const COMBINATIONS: usize = 8 * MASSES.len() * HEIGHTS.len() * 2 * 2 * 2;
-pub(super) const COUNT: usize = 2 * COMBINATIONS;
+const LOADS: usize = LOAD_MASSES.len() * LOAD_HEIGHTS.len() * LOAD_SIDES.len();
+const REVERSALS: usize = 2;
+const RESIZES: usize = 2;
+const TIMINGS: usize = 2;
+pub const COUNT: usize = JET_COUNT * LOADS * REVERSALS * RESIZES * TIMINGS;
 
-pub(super) fn draw(index: usize) -> Case {
-    let seed = (4 << 48) | ((Family::Mixed as u64 + 1) << 32) | index as u64;
-    let mut rng = Random(seed);
-    let viewport = (rng.next() % SIZES.len() as u64) as usize;
-    let size = SIZES[viewport];
-    let start = rng.release(half(size), 6., None);
-    let late = index / COMBINATIONS;
-    let tick = 24 + 80 * late as u32 + (rng.next() % 78) as u32;
+pub fn draw(split_number: usize, index: usize) -> Case {
+    let family = Family::Mixed;
+    let seed = public_seed(split_number, family, index);
+    let mut random = Random(seed);
+    let viewport = random.below(VIEWPORTS_PX.len());
+    let viewport_px = VIEWPORTS_PX[viewport];
+    let mut case = Case::new(Split::Factorial, family, index, seed, viewport_px);
+    case.start = random.throw(half_viewport(viewport_px), MAX_THROW_SPEED, None);
 
-    let jet = index % 8;
-    let mass = MASSES[index / 8 % MASSES.len()];
-    let placement = index / (8 * MASSES.len());
-    let height = HEIGHTS[placement % HEIGHTS.len()];
-    let flags = placement / HEIGHTS.len();
-    let side = if flags & 1 == 0 { -0.5 } else { 0.5 };
-    let load = Load {
-        mass,
-        at: Vec2::new(side, height),
+    // The index counts through all combinations, one digit per property.
+    let mut rest = index;
+    let mut digit = |base| {
+        let digit = rest % base;
+        rest /= base;
+        digit
     };
+    let broken_jets = 1 << digit(JET_COUNT);
+    let mass = LOAD_MASSES[digit(LOAD_MASSES.len())];
+    let height = LOAD_HEIGHTS[digit(LOAD_HEIGHTS.len())];
+    let side = LOAD_SIDES[digit(LOAD_SIDES.len())];
+    let reverse = digit(REVERSALS) == 1;
+    let resizes = digit(RESIZES) == 1;
+    let timing = digit(TIMINGS);
 
-    let mut events = vec![];
-    let mut add = |tick, change| events.push(Event { tick, change });
-    add(tick / 3, Change::Attach(load));
-    if flags & 2 != 0 {
-        add(tick / 2, Change::Reverse);
-    }
-    if flags & 4 != 0 {
-        let offset = 1 + (rng.next() % (SIZES.len() - 1) as u64) as usize;
-        add(
-            tick * 2 / 3,
-            Change::Resize(SIZES[(viewport + offset) % SIZES.len()]),
-        );
-    }
-    add(tick, Change::Break(1 << jet));
-    Case {
-        version: VERSION,
-        split: Split::Factorial,
-        family: Family::Mixed,
-        index,
-        seed,
-        size,
-        start,
-        gravity: -5.,
-        events,
-    }
+    let last_tick = (24 + 80 * timing + random.below(78)) as u32;
+    let mixture = Mixture {
+        load: Load {
+            mass,
+            position: Vec2::new(side, height),
+        },
+        reverse,
+        resize: resizes.then(|| random.other_viewport_px(viewport)),
+        broken_jets,
+    };
+    case.add_mixture(last_tick, mixture);
+    case
 }

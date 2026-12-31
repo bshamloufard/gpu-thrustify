@@ -1,49 +1,53 @@
-import { Field, Kind, DT, PX, DEADLINE, view } from "../web/flight/engine";
-import { parse, restore } from "../web/flight/replay";
-import { FlightSession } from "../web/flight/session";
-import { gestures } from "../web/play/gestures";
-import binary from "../target/wasm32-unknown-unknown/release/thrustify.wasm";
-import weights from "../models/pilot.bin";
+/** Replaces web/main.ts. Here the flight follows the times of the events, not the screen. */
+import { element } from "../web/dom";
+import { Kind } from "../web/flight/actions";
+import { Engine } from "../web/flight/engine";
+import { LiveFlight } from "../web/flight/live-flight";
+import { Recording } from "../web/flight/recording";
+import { CraftState } from "../web/flight/state";
+import { DEADLINE_TICKS, TICK_MS } from "../web/flight/units";
+import { Carry } from "../web/play/carry";
+import { Stage } from "../web/stage/stage";
 
-const wasm = new WebAssembly.Instance(new WebAssembly.Module(binary)).exports;
-new Uint8Array(wasm.memory.buffer, wasm.weights(), weights.length).set(weights);
-const flight = new FlightSession(wasm, new Float32Array(Field.End));
-const power = document.getElementById("power");
-const effects = document.getElementById("effects");
+const stage = new Stage();
+const engine = await Engine.load();
+const flight = new LiveFlight(engine, new CraftState());
+const carry = new Carry(stage, flight.state, applyInTime);
+let pressedAt = 0;
+carry.node.addEventListener("pointerdown", ({ timeStamp }) => (pressedAt = timeStamp));
+stage.resize();
+element("craft").style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px)`;
+Object.assign(window, { startFlight, lastAction, replay });
 
-let start;
-power.addEventListener("pointerdown", (event) => {
-  start = event.timeStamp;
-});
-function send(command, time = performance.now()) {
-  const tick = Math.floor((time - start) / DT);
-  flight.advance(Math.max(0, tick - flight.tick));
-  flight.apply(command);
+function applyInTime(action, time = performance.now()) {
+  const tick = Math.floor((time - pressedAt) / TICK_MS);
+  flight.advance(Math.max(0, tick - flight.state.tick));
+  flight.apply(action);
 }
-const control = gestures(power, effects, flight.state, send, () => {});
-control.connect(wasm);
 
-function replay(legacy) {
-  const recording = flight.capture();
-  if (legacy) {
-    const last = recording.events.at(-1);
-    recording.events[recording.events.length - 1] = [last[0], Kind.Release, 0, 0, 0, 0];
-    delete recording.observed;
+function startFlight() {
+  flight.start(stage.area);
+}
+
+function lastAction() {
+  const [, kind] = flight.record().toJSON().events.at(-1);
+  return { [Kind.Fling]: "fling", [Kind.Release]: "release" }[kind];
+}
+
+/** Without the impulse only the spring between hand and button has pulled. */
+function replay(withImpulse) {
+  const file = flight.record().toJSON();
+  if (!withImpulse) {
+    const [tick] = file.events.pop();
+    file.events.push([tick, Kind.Release, 0, 0, 0, 0]);
+    delete file.observed;
   }
-  restore(wasm, parse(JSON.stringify(recording)));
-  const [, , , vx, vy, spin] = view(wasm, wasm.read(), Field.End);
+  Recording.parse(JSON.stringify(file)).replay(engine);
+  const { velocity, spin } = engine.read();
   let peak = 0;
-  for (let tick = 0; tick < DEADLINE; tick++) {
-    wasm.step(1);
-    const [x, y] = view(wasm, wasm.read(), 2);
-    peak = Math.max(peak, PX * Math.hypot(x, y));
+  for (let tick = 0; tick < DEADLINE_TICKS; tick++) {
+    engine.step(1);
+    peak = Math.max(peak, engine.read().distancePx);
   }
-  return { peak, vx, vy, spin };
+  return { peak, vx: velocity.x, vy: velocity.y, spin };
 }
-
-Object.assign(window, {
-  reset: () => flight.reset(1280, 720),
-  actions: () => flight.capture().events.map(([, kind]) => kind),
-  replay,
-  control,
-});
