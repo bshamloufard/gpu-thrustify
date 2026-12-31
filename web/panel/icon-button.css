@@ -1,0 +1,45 @@
+.icon-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.icon-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  mix-blend-mode: difference;
+  transform: scale(0);
+  transition: transform 180ms var(--ease);
+}
+.icon-button:is(.over, [aria-checked="true"], [aria-pressed="true"])::after {
+  transform: none;
+}
+.icon-button:active::after {
+  transform: scale(0.84);
+}
+.icon-button svg {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.icon-button .solid {
+  fill: currentColor;
+  stroke: none;
+}
+.icon-button :is(path, circle, svg) {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 260ms var(--ease);
+}
+.over svg {
+  transition-delay: 0s !important;
+}

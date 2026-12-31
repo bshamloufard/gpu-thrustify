@@ -1,0 +1,7 @@
+{"seconds": 0.0024686659999133553, "config": {"out": "runs/reproduction/warm", "seed": 17, "updates": 3000}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "141f6904a872665c4fb7bc7c6e9ddeef5c423164"}
+{"seconds": 3.985662446999868, "updates": 500, "examples": 256000, "decisions": 768000, "loss": 6.88171911239624}
+{"seconds": 6.862738915999898, "updates": 1000, "examples": 512000, "decisions": 1536000, "loss": 4.154993534088135}
+{"seconds": 9.61450712199985, "updates": 1500, "examples": 768000, "decisions": 2304000, "loss": 5.486621379852295}
+{"seconds": 11.913465468999902, "updates": 2000, "examples": 1024000, "decisions": 3072000, "loss": 4.705541610717773}
+{"seconds": 14.385802947999991, "updates": 2500, "examples": 1280000, "decisions": 3840000, "loss": 2.7745938301086426}
+{"seconds": 16.791136940999877, "updates": 3000, "examples": 1536000, "decisions": 4608000, "loss": 3.6612038612365723}

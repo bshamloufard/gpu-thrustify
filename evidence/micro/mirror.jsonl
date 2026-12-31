@@ -1,0 +1,19 @@
+{"seconds": 0.002098461000059615, "config": {"model": "mirror", "seed": 17, "out": "runs/moon/frozen-mirror"}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "2117696f15125bf3e57eb462280e586229bdd14d"}
+{"seconds": 3.1137135200006014, "warm": 500, "cost": 9.656335830688477}
+{"seconds": 5.976470892999714, "warm": 1000, "cost": 7.441676616668701}
+{"seconds": 8.493671064999944, "warm": 1500, "cost": 6.120168209075928}
+{"seconds": 18.819799904998945, "refine": false, "update": 150, "loss": 0.15679393708705902, "steps": 3072000}
+{"seconds": 30.08540126799926, "refine": false, "update": 300, "loss": 0.06136760860681534, "steps": 6144000}
+{"seconds": 43.333720853999694, "refine": false, "update": 450, "loss": 2.438986301422119, "steps": 9216000}
+{"seconds": 54.68420631399931, "refine": false, "update": 600, "loss": 1.7959603071212769, "steps": 12288000}
+{"seconds": 65.77964776999943, "refine": false, "update": 750, "loss": 1.8787835836410522, "steps": 15360000}
+{"seconds": 78.52840373700019, "refine": false, "update": 900, "loss": 1.4528781175613403, "steps": 18432000}
+{"seconds": 91.46607912599939, "refine": false, "update": 1050, "loss": 0.948221743106842, "steps": 21504000}
+{"seconds": 103.73303153599954, "refine": false, "update": 1200, "loss": 1.2041865587234497, "steps": 24576000}
+{"seconds": 115.04492550000032, "refine": false, "update": 1350, "loss": 0.8132198452949524, "steps": 27648000}
+{"seconds": 125.80180873899917, "refine": true, "update": 150, "loss": 1.5671303272247314, "steps": 3072000}
+{"seconds": 137.70830574699903, "refine": true, "update": 300, "loss": 1.598860740661621, "steps": 6144000}
+{"seconds": 150.45764663999944, "refine": true, "update": 450, "loss": 1.787693977355957, "steps": 9216000}
+{"seconds": 163.97995135900055, "refine": true, "update": 600, "loss": 1.3771209716796875, "steps": 12288000}
+{"seconds": 177.08505469800002, "refine": true, "update": 750, "loss": 1.1431187391281128, "steps": 15360000}
+{"seconds": 177.0900949329989, "artifact": "mirror.bin", "size": 904}

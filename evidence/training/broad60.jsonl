@@ -1,0 +1,7 @@
+{"seconds": 0.002324218000012479, "config": {"model": "runs/free60-final.bin", "out": "runs/broad60", "seed": 19, "lr": 0.0004, "updates": 720, "hz": 60, "broad": true}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "daa8966dd31ce869663190ec067bda4f26337e29"}
+{"seconds": 9.931001981000009, "update": 120, "loss": 1.8631080389022827, "decisions": 921600, "steps": 3686400, "error_px": 0.019896002486348152}
+{"seconds": 18.39295404799998, "update": 240, "loss": 1.9170732498168945, "decisions": 1843200, "steps": 7372800, "error_px": 0.02188955806195736}
+{"seconds": 27.629325138000013, "update": 360, "loss": 1.94938063621521, "decisions": 2764800, "steps": 11059200, "error_px": 0.013757405802607536}
+{"seconds": 36.948002202, "update": 480, "loss": 1.860848307609558, "decisions": 3686400, "steps": 14745600, "error_px": 0.012045634910464287}
+{"seconds": 45.42012526299993, "update": 600, "loss": 2.2738354206085205, "decisions": 4608000, "steps": 18432000, "error_px": 0.013959777541458607}
+{"seconds": 54.1213076759999, "update": 720, "loss": 1.758956789970398, "decisions": 5529600, "steps": 22118400, "error_px": 0.011811655014753342}

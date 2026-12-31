@@ -1,0 +1,1594 @@
+{
+  "split": "dev",
+  "revision": "f6c484940d89e58293849e249de31428de953168",
+  "node": "v24.22.3",
+  "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "pilots": {
+    "tiny": {
+      "controller": "web/tiny.js",
+      "compute_s": 4.723235830000704,
+      "peak_idle_px": 0.07324399,
+      "idle_pass": true,
+      "trace_sha256": "ad8d51ab0b3b875e679ca3ec506d94ae1e4082bc2895f150b33fc93aaa9888f8",
+      "model_sha256": "25537cdc91d17afd7fef0b09c79187db2428b06030149f124be81df94bc6ce89",
+      "raw_bytes": 1331,
+      "gzip_bytes": 1016
+    },
+    "pilot": {
+      "controller": "models/pilot.bin",
+      "compute_s": 1.4117269509988546,
+      "peak_idle_px": 0.0075781546,
+      "idle_pass": true,
+      "trace_sha256": "d973b20d3e6445de3e76f2185f29246df4e37adcbc74734fc75c742c5c0baa39",
+      "model_sha256": "bb56a1a6ead39089f3a37a13e27734c1ee46f2fb86392e0f12ac72312675e163",
+      "raw_bytes": 20036,
+      "gzip_bytes": 18715
+    },
+    "micro": {
+      "controller": "models/micro.mjs",
+      "compute_s": 2.660799669998596,
+      "peak_idle_px": 0.07858986,
+      "idle_pass": true,
+      "trace_sha256": "07388db9e4b125324cbdd78eaa0848f8a409e13e7d4093b9cabc65c696180aec",
+      "model_sha256": "c8f89e4a403870ceaa3f5246a008f66241195014de2419edd0b517ba12bac0f0",
+      "raw_bytes": 932,
+      "gzip_bytes": 730
+    },
+    "mirror": {
+      "controller": "models/mirror.bin",
+      "compute_s": 6.223295948000668,
+      "peak_idle_px": 0.06143482,
+      "idle_pass": true,
+      "trace_sha256": "b52fcf187425fcadd4d983823e265e67517e258e8853bbfd570cb2411248d163",
+      "model_sha256": "2fdaf4a0c36e10db9649e9fb58baac219e27bf77aadbd590558bf3d5e1e5fb70",
+      "raw_bytes": 904,
+      "gzip_bytes": 872
+    }
+  },
+  "comparisons": {
+    "micro-vs-tiny": {
+      "throw": {
+        "gains": 5,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.3375000000000004,
+          "p95": 3.404166666666667,
+          "means": {
+            "drift_px": 0.064269940078125,
+            "overshoot_px": 20.02637713632969,
+            "chatter": 0.59620688015625,
+            "error_px": 0.06426990415625,
+            "angle_deg": 4.7086028147149995e-06,
+            "speed_px_s": 1.3450125059375e-06,
+            "spin_deg_s": 7.45603167725e-05
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 59,
+          "ci": [
+            82.98046255332167,
+            96.61688233055713
+          ],
+          "invalid": 0,
+          "timeouts": 5,
+          "timeout_rate": 0.078125,
+          "median": 2.7916666666666665,
+          "p95": 4.533333333333333,
+          "means": {
+            "drift_px": 24.47045689959375,
+            "overshoot_px": 83.18713616367188,
+            "chatter": 1.09794869171875,
+            "error_px": 24.43767454040625,
+            "angle_deg": 11.5958117696875,
+            "speed_px_s": 2.0407754704853653,
+            "spin_deg_s": 0.24292834960657783
+          }
+        }
+      },
+      "resize": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.1729166666666666,
+          "p95": 3.05,
+          "means": {
+            "drift_px": 0.0642699371875,
+            "overshoot_px": 0.0196825262890625,
+            "chatter": 0.33292876953125,
+            "error_px": 0.0642699025,
+            "angle_deg": 1.52385618134375e-08,
+            "speed_px_s": 9.2503714046875e-07,
+            "spin_deg_s": 9.6968225078125e-07
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.5708333333333333,
+          "p95": 3.6125,
+          "means": {
+            "drift_px": 0.0719579085,
+            "overshoot_px": 44.81790568571875,
+            "chatter": 0.94003405609375,
+            "error_px": 0.0719528660625,
+            "angle_deg": 0.39942260796875,
+            "speed_px_s": 2.28391520953125e-06,
+            "spin_deg_s": 3.989023633265625e-06
+          }
+        }
+      },
+      "gravity": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.1041666666666667,
+          "p95": 1.125,
+          "means": {
+            "drift_px": 0.10452257398437499,
+            "overshoot_px": 0.1199137334375,
+            "chatter": 0.132573419890625,
+            "error_px": 0.10452255578125,
+            "angle_deg": 0.0,
+            "speed_px_s": 8.32408932671875e-07,
+            "spin_deg_s": 0.0
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.3375,
+          "p95": 1.3958333333333333,
+          "means": {
+            "drift_px": 0.071420667484375,
+            "overshoot_px": 0.351598040796875,
+            "chatter": 0.22319614125,
+            "error_px": 0.071420589390625,
+            "angle_deg": 0.39055908046875,
+            "speed_px_s": 2.218615714375e-06,
+            "spin_deg_s": 3.1183051304687498e-06
+          }
+        }
+      },
+      "jet": {
+        "gains": 8,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.1791666666666667,
+          "p95": 1.2708333333333333,
+          "means": {
+            "drift_px": 0.10543981975,
+            "overshoot_px": 0.053922190328125,
+            "chatter": 0.09337486984375,
+            "error_px": 0.105439771484375,
+            "angle_deg": 0.036476397209375,
+            "speed_px_s": 1.1993288615625e-06,
+            "spin_deg_s": 1.23196435309375e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 56,
+          "ci": [
+            77.22543808249782,
+            93.5277573698389
+          ],
+          "invalid": 0,
+          "timeouts": 8,
+          "timeout_rate": 0.125,
+          "median": 1.3291666666666666,
+          "p95": 1.7541666666666667,
+          "means": {
+            "drift_px": 0.5011878490625,
+            "overshoot_px": 0.13298090384375,
+            "chatter": 0.258480051109375,
+            "error_px": 0.49749304990625,
+            "angle_deg": 0.7120916909375,
+            "speed_px_s": 0.19045369106915344,
+            "spin_deg_s": 0.5022797410085876
+          }
+        }
+      },
+      "load": {
+        "gains": 13,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.0104166666666665,
+          "p95": 1.0958333333333334,
+          "means": {
+            "drift_px": 0.073903824640625,
+            "overshoot_px": 0.0020297664171875,
+            "chatter": 0.0234928903234375,
+            "error_px": 0.07390380165625,
+            "angle_deg": 0.0124377212640625,
+            "speed_px_s": 2.89664172390625e-05,
+            "spin_deg_s": 1.010679720203125e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 51,
+          "ci": [
+            68.28636416947514,
+            87.72658223029141
+          ],
+          "invalid": 0,
+          "timeouts": 13,
+          "timeout_rate": 0.203125,
+          "median": 1.15,
+          "p95": 1.3333333333333333,
+          "means": {
+            "drift_px": 0.099837416203125,
+            "overshoot_px": 0.008448037921875,
+            "chatter": 0.35304931671875,
+            "error_px": 0.07004519475,
+            "angle_deg": 0.35994351671875,
+            "speed_px_s": 0.9033556204733391,
+            "spin_deg_s": 0.5958985532230632
+          }
+        }
+      },
+      "mixed": {
+        "gains": 34,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.810416666666667,
+          "p95": 4.525,
+          "means": {
+            "drift_px": 0.117482771875,
+            "overshoot_px": 38.57860363342188,
+            "chatter": 0.649730503125,
+            "error_px": 0.11700605971875,
+            "angle_deg": 0.0547617766365625,
+            "speed_px_s": 0.0005105153250859375,
+            "spin_deg_s": 0.0003583646386357969
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 30,
+          "ci": [
+            35.175987339418114,
+            58.927913039553815
+          ],
+          "invalid": 0,
+          "timeouts": 34,
+          "timeout_rate": 0.53125,
+          "median": 3.5,
+          "p95": 4.5,
+          "means": {
+            "drift_px": 132.03720979754686,
+            "overshoot_px": 140.4863505409375,
+            "chatter": 1.01683912078125,
+            "error_px": 93.57875343659376,
+            "angle_deg": 21.53245280765625,
+            "speed_px_s": 37.85702762835351,
+            "spin_deg_s": 2.0994624588716806
+          }
+        }
+      },
+      "surprise": {
+        "gains": 33,
+        "regressions": 0,
+        "candidate": {
+          "n": 100,
+          "wins": 100,
+          "ci": [
+            96.30065012310037,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.4,
+          "p95": 1.9541666666666666,
+          "means": {
+            "drift_px": 0.10136982394,
+            "overshoot_px": 2.413102680603,
+            "chatter": 0.2260430248,
+            "error_px": 0.10136868759,
+            "angle_deg": 0.055194009647,
+            "speed_px_s": 3.2351313604999996e-05,
+            "spin_deg_s": 8.981879790754e-06
+          }
+        },
+        "incumbent": {
+          "n": 100,
+          "wins": 67,
+          "ci": [
+            57.305343716340744,
+            75.4368773255134
+          ],
+          "invalid": 0,
+          "timeouts": 33,
+          "timeout_rate": 0.33,
+          "median": 1.9166666666666667,
+          "p95": 3.0541666666666667,
+          "means": {
+            "drift_px": 0.46259803164,
+            "overshoot_px": 6.14949128801,
+            "chatter": 0.8930815905,
+            "error_px": 0.45100408824,
+            "angle_deg": 0.76479555833,
+            "speed_px_s": 0.548887240871321,
+            "spin_deg_s": 0.9279626429424852
+          }
+        }
+      },
+      "opening": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.9208333333333334,
+          "p95": 2.7708333333333335,
+          "means": {
+            "drift_px": 0.09110502533333333,
+            "overshoot_px": 0.042846601166666665,
+            "chatter": 0.21848040666666665,
+            "error_px": 0.09110499303333333,
+            "angle_deg": 6.953520876666667e-09,
+            "speed_px_s": 1.2820203116666667e-06,
+            "spin_deg_s": 1.3335129698333334e-06
+          }
+        },
+        "incumbent": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.154166666666667,
+          "p95": 3.0541666666666667,
+          "means": {
+            "drift_px": 0.0715982205,
+            "overshoot_px": 17.473976204683332,
+            "chatter": 0.7498454753333333,
+            "error_px": 0.07159803396666667,
+            "angle_deg": 0.393513532,
+            "speed_px_s": 2.007647556666667e-06,
+            "spin_deg_s": 1.6520777666666667e-06
+          }
+        }
+      }
+    },
+    "micro-vs-pilot": {
+      "throw": {
+        "gains": 1,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.3375000000000004,
+          "p95": 3.404166666666667,
+          "means": {
+            "drift_px": 0.064269940078125,
+            "overshoot_px": 20.02637713632969,
+            "chatter": 0.59620688015625,
+            "error_px": 0.06426990415625,
+            "angle_deg": 4.7086028147149995e-06,
+            "speed_px_s": 1.3450125059375e-06,
+            "spin_deg_s": 7.45603167725e-05
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 63,
+          "ci": [
+            91.66589831521345,
+            99.72364581072146
+          ],
+          "invalid": 0,
+          "timeouts": 1,
+          "timeout_rate": 0.015625,
+          "median": 2.029166666666667,
+          "p95": 2.8916666666666666,
+          "means": {
+            "drift_px": 0.00788628760625,
+            "overshoot_px": 11.151462469712031,
+            "chatter": 0.60618678671875,
+            "error_px": 0.0073914183734375,
+            "angle_deg": 3.6227260921875e-05,
+            "speed_px_s": 6.3101651946875e-06,
+            "spin_deg_s": 0.00015764372842101563
+          }
+        }
+      },
+      "resize": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.1729166666666666,
+          "p95": 3.05,
+          "means": {
+            "drift_px": 0.0642699371875,
+            "overshoot_px": 0.0196825262890625,
+            "chatter": 0.33292876953125,
+            "error_px": 0.0642699025,
+            "angle_deg": 1.52385618134375e-08,
+            "speed_px_s": 9.2503714046875e-07,
+            "spin_deg_s": 9.6968225078125e-07
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.9541666666666666,
+          "p95": 2.8208333333333333,
+          "means": {
+            "drift_px": 0.007391734796875,
+            "overshoot_px": 0.039361822409375,
+            "chatter": 0.40310891296875,
+            "error_px": 0.0073915547796875,
+            "angle_deg": 2.4843557296874998e-05,
+            "speed_px_s": 4.4600638921875e-06,
+            "spin_deg_s": 6.7081925979687505e-06
+          }
+        }
+      },
+      "gravity": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.1041666666666667,
+          "p95": 1.125,
+          "means": {
+            "drift_px": 0.10452257398437499,
+            "overshoot_px": 0.1199137334375,
+            "chatter": 0.132573419890625,
+            "error_px": 0.10452255578125,
+            "angle_deg": 0.0,
+            "speed_px_s": 8.32408932671875e-07,
+            "spin_deg_s": 0.0
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.15,
+          "p95": 1.2375,
+          "means": {
+            "drift_px": 0.0072335189421875,
+            "overshoot_px": 0.083761744503125,
+            "chatter": 0.1790822375,
+            "error_px": 0.007233356540625,
+            "angle_deg": 0.002894228787546875,
+            "speed_px_s": 5.209385661875e-06,
+            "spin_deg_s": 6.30279571928125e-06
+          }
+        }
+      },
+      "jet": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.1791666666666667,
+          "p95": 1.2708333333333333,
+          "means": {
+            "drift_px": 0.10543981975,
+            "overshoot_px": 0.053922190328125,
+            "chatter": 0.09337486984375,
+            "error_px": 0.105439771484375,
+            "angle_deg": 0.036476397209375,
+            "speed_px_s": 1.1993288615625e-06,
+            "spin_deg_s": 1.23196435309375e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.15,
+          "p95": 1.1916666666666667,
+          "means": {
+            "drift_px": 0.0177293292890625,
+            "overshoot_px": 0.0929279645875,
+            "chatter": 0.066703744203125,
+            "error_px": 0.017729143553125,
+            "angle_deg": 0.01670047202359375,
+            "speed_px_s": 4.96918438953125e-06,
+            "spin_deg_s": 6.6030998936875e-06
+          }
+        }
+      },
+      "load": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.0104166666666665,
+          "p95": 1.0958333333333334,
+          "means": {
+            "drift_px": 0.073903824640625,
+            "overshoot_px": 0.0020297664171875,
+            "chatter": 0.0234928903234375,
+            "error_px": 0.07390380165625,
+            "angle_deg": 0.0124377212640625,
+            "speed_px_s": 2.89664172390625e-05,
+            "spin_deg_s": 1.010679720203125e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.0166666666666666,
+          "p95": 1.0416666666666667,
+          "means": {
+            "drift_px": 0.006262744703125,
+            "overshoot_px": 0.0147354778234375,
+            "chatter": 0.0122527204765625,
+            "error_px": 0.006262593109375,
+            "angle_deg": 0.0041561018553125,
+            "speed_px_s": 6.59308445625e-05,
+            "spin_deg_s": 6.51590526890625e-06
+          }
+        }
+      },
+      "mixed": {
+        "gains": 2,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.810416666666667,
+          "p95": 4.525,
+          "means": {
+            "drift_px": 0.117482771875,
+            "overshoot_px": 38.57860363342188,
+            "chatter": 0.649730503125,
+            "error_px": 0.11700605971875,
+            "angle_deg": 0.0547617766365625,
+            "speed_px_s": 0.0005105153250859375,
+            "spin_deg_s": 0.0003583646386357969
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 62,
+          "ci": [
+            89.3027081422841,
+            99.13878617313677
+          ],
+          "invalid": 0,
+          "timeouts": 2,
+          "timeout_rate": 0.03125,
+          "median": 2.572916666666667,
+          "p95": 4.216666666666667,
+          "means": {
+            "drift_px": 16.2647844363875,
+            "overshoot_px": 44.94765307927969,
+            "chatter": 0.64558795703125,
+            "error_px": 16.05873414543125,
+            "angle_deg": 5.581414220963437,
+            "speed_px_s": 0.3480379451310391,
+            "spin_deg_s": 0.2004568089542992
+          }
+        }
+      },
+      "surprise": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 100,
+          "wins": 100,
+          "ci": [
+            96.30065012310037,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.4,
+          "p95": 1.9541666666666666,
+          "means": {
+            "drift_px": 0.10136982394,
+            "overshoot_px": 2.413102680603,
+            "chatter": 0.2260430248,
+            "error_px": 0.10136868759,
+            "angle_deg": 0.055194009647,
+            "speed_px_s": 3.2351313604999996e-05,
+            "spin_deg_s": 8.981879790754e-06
+          }
+        },
+        "incumbent": {
+          "n": 100,
+          "wins": 100,
+          "ci": [
+            96.30065012310037,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.3291666666666666,
+          "p95": 1.9,
+          "means": {
+            "drift_px": 0.0159582019426,
+            "overshoot_px": 3.10868707351365,
+            "chatter": 0.21447971875,
+            "error_px": 0.0159579729671,
+            "angle_deg": 0.015462434129,
+            "speed_px_s": 3.4181708463e-05,
+            "spin_deg_s": 5.0697067159e-06
+          }
+        }
+      },
+      "opening": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.9208333333333334,
+          "p95": 2.7708333333333335,
+          "means": {
+            "drift_px": 0.09110502533333333,
+            "overshoot_px": 0.042846601166666665,
+            "chatter": 0.21848040666666665,
+            "error_px": 0.09110499303333333,
+            "angle_deg": 6.953520876666667e-09,
+            "speed_px_s": 1.2820203116666667e-06,
+            "spin_deg_s": 1.3335129698333334e-06
+          }
+        },
+        "incumbent": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.7875,
+          "p95": 2.375,
+          "means": {
+            "drift_px": 0.0072862693833333336,
+            "overshoot_px": 0.07963495923333333,
+            "chatter": 0.18587271233333333,
+            "error_px": 0.007286062273333334,
+            "angle_deg": 0.0019378980357,
+            "speed_px_s": 8.645902006666666e-06,
+            "spin_deg_s": 1.0065727169e-05
+          }
+        }
+      }
+    },
+    "mirror-vs-tiny": {
+      "throw": {
+        "gains": 5,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.0979166666666664,
+          "p95": 2.841666666666667,
+          "means": {
+            "drift_px": 0.011649731125,
+            "overshoot_px": 15.677576750707813,
+            "chatter": 0.734530090625,
+            "error_px": 0.0116496935546875,
+            "angle_deg": 4.285594485815e-06,
+            "speed_px_s": 2.40062880890625e-06,
+            "spin_deg_s": 4.532038034696875e-05
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 59,
+          "ci": [
+            82.98046255332167,
+            96.61688233055713
+          ],
+          "invalid": 0,
+          "timeouts": 5,
+          "timeout_rate": 0.078125,
+          "median": 2.7916666666666665,
+          "p95": 4.533333333333333,
+          "means": {
+            "drift_px": 24.47045689959375,
+            "overshoot_px": 83.18713616367188,
+            "chatter": 1.09794869171875,
+            "error_px": 24.43767454040625,
+            "angle_deg": 11.5958117696875,
+            "speed_px_s": 2.0407754704853653,
+            "spin_deg_s": 0.24292834960657783
+          }
+        }
+      },
+      "resize": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.975,
+          "p95": 2.8291666666666666,
+          "means": {
+            "drift_px": 0.011649730757812499,
+            "overshoot_px": 0.029931862314062502,
+            "chatter": 0.42316736296875,
+            "error_px": 0.01164969459375,
+            "angle_deg": 1.78267743509375e-08,
+            "speed_px_s": 1.304541479953125e-06,
+            "spin_deg_s": 1.23831787178125e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.5708333333333333,
+          "p95": 3.6125,
+          "means": {
+            "drift_px": 0.0719579085,
+            "overshoot_px": 44.81790568571875,
+            "chatter": 0.94003405609375,
+            "error_px": 0.0719528660625,
+            "angle_deg": 0.39942260796875,
+            "speed_px_s": 2.28391520953125e-06,
+            "spin_deg_s": 3.989023633265625e-06
+          }
+        }
+      },
+      "gravity": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.1791666666666667,
+          "p95": 1.4875,
+          "means": {
+            "drift_px": 0.0123224166875,
+            "overshoot_px": 0.147780993375,
+            "chatter": 0.4299885146875,
+            "error_px": 0.0123223765546875,
+            "angle_deg": 0.0,
+            "speed_px_s": 1.6659290423725e-06,
+            "spin_deg_s": 0.0
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.3375,
+          "p95": 1.3958333333333333,
+          "means": {
+            "drift_px": 0.071420667484375,
+            "overshoot_px": 0.351598040796875,
+            "chatter": 0.22319614125,
+            "error_px": 0.071420589390625,
+            "angle_deg": 0.39055908046875,
+            "speed_px_s": 2.218615714375e-06,
+            "spin_deg_s": 3.1183051304687498e-06
+          }
+        }
+      },
+      "jet": {
+        "gains": 8,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.15,
+          "p95": 1.1791666666666667,
+          "means": {
+            "drift_px": 0.029781508921875,
+            "overshoot_px": 0.0582496715484375,
+            "chatter": 0.103057398421875,
+            "error_px": 0.0297814696078125,
+            "angle_deg": 0.0132909339553125,
+            "speed_px_s": 1.14380194453125e-06,
+            "spin_deg_s": 1.619736757046875e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 56,
+          "ci": [
+            77.22543808249782,
+            93.5277573698389
+          ],
+          "invalid": 0,
+          "timeouts": 8,
+          "timeout_rate": 0.125,
+          "median": 1.3291666666666666,
+          "p95": 1.7541666666666667,
+          "means": {
+            "drift_px": 0.5011878490625,
+            "overshoot_px": 0.13298090384375,
+            "chatter": 0.258480051109375,
+            "error_px": 0.49749304990625,
+            "angle_deg": 0.7120916909375,
+            "speed_px_s": 0.19045369106915344,
+            "spin_deg_s": 0.5022797410085876
+          }
+        }
+      },
+      "load": {
+        "gains": 13,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.0125,
+          "p95": 1.075,
+          "means": {
+            "drift_px": 0.014797401484375,
+            "overshoot_px": 0.01333351664890625,
+            "chatter": 0.017045789259375,
+            "error_px": 0.0147973781015625,
+            "angle_deg": 0.0065906444734375,
+            "speed_px_s": 5.0106921015625e-05,
+            "spin_deg_s": 1.170150632265625e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 51,
+          "ci": [
+            68.28636416947514,
+            87.72658223029141
+          ],
+          "invalid": 0,
+          "timeouts": 13,
+          "timeout_rate": 0.203125,
+          "median": 1.15,
+          "p95": 1.3333333333333333,
+          "means": {
+            "drift_px": 0.099837416203125,
+            "overshoot_px": 0.008448037921875,
+            "chatter": 0.35304931671875,
+            "error_px": 0.07004519475,
+            "angle_deg": 0.35994351671875,
+            "speed_px_s": 0.9033556204733391,
+            "spin_deg_s": 0.5958985532230632
+          }
+        }
+      },
+      "mixed": {
+        "gains": 34,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.5541666666666663,
+          "p95": 4.366666666666666,
+          "means": {
+            "drift_px": 0.0449774844125,
+            "overshoot_px": 48.06787563795313,
+            "chatter": 0.66993801359375,
+            "error_px": 0.0449514885015625,
+            "angle_deg": 0.0228285538015625,
+            "speed_px_s": 4.695016340625e-05,
+            "spin_deg_s": 9.144733438687968e-05
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 30,
+          "ci": [
+            35.175987339418114,
+            58.927913039553815
+          ],
+          "invalid": 0,
+          "timeouts": 34,
+          "timeout_rate": 0.53125,
+          "median": 3.5,
+          "p95": 4.5,
+          "means": {
+            "drift_px": 132.03720979754686,
+            "overshoot_px": 140.4863505409375,
+            "chatter": 1.01683912078125,
+            "error_px": 93.57875343659376,
+            "angle_deg": 21.53245280765625,
+            "speed_px_s": 37.85702762835351,
+            "spin_deg_s": 2.0994624588716806
+          }
+        }
+      },
+      "surprise": {
+        "gains": 33,
+        "regressions": 0,
+        "candidate": {
+          "n": 100,
+          "wins": 100,
+          "ci": [
+            96.30065012310037,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.3208333333333333,
+          "p95": 1.925,
+          "means": {
+            "drift_px": 0.03544968714,
+            "overshoot_px": 2.8817589507154,
+            "chatter": 0.19192766809,
+            "error_px": 0.035449556195,
+            "angle_deg": 0.0232251385754,
+            "speed_px_s": 3.9133501468e-05,
+            "spin_deg_s": 1.417817429797e-06
+          }
+        },
+        "incumbent": {
+          "n": 100,
+          "wins": 67,
+          "ci": [
+            57.305343716340744,
+            75.4368773255134
+          ],
+          "invalid": 0,
+          "timeouts": 33,
+          "timeout_rate": 0.33,
+          "median": 1.9166666666666667,
+          "p95": 3.0541666666666667,
+          "means": {
+            "drift_px": 0.46259803164,
+            "overshoot_px": 6.14949128801,
+            "chatter": 0.8930815905,
+            "error_px": 0.45100408824,
+            "angle_deg": 0.76479555833,
+            "speed_px_s": 0.548887240871321,
+            "spin_deg_s": 0.9279626429424852
+          }
+        }
+      },
+      "opening": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.7895833333333333,
+          "p95": 2.254166666666667,
+          "means": {
+            "drift_px": 0.012098186916666667,
+            "overshoot_px": 0.03390261851666667,
+            "chatter": 0.35970653166666666,
+            "error_px": 0.012098143966666667,
+            "angle_deg": 1.2645729784e-08,
+            "speed_px_s": 1.566320833e-06,
+            "spin_deg_s": 2.2811357826e-06
+          }
+        },
+        "incumbent": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.154166666666667,
+          "p95": 3.0541666666666667,
+          "means": {
+            "drift_px": 0.0715982205,
+            "overshoot_px": 17.473976204683332,
+            "chatter": 0.7498454753333333,
+            "error_px": 0.07159803396666667,
+            "angle_deg": 0.393513532,
+            "speed_px_s": 2.007647556666667e-06,
+            "spin_deg_s": 1.6520777666666667e-06
+          }
+        }
+      }
+    },
+    "mirror-vs-pilot": {
+      "throw": {
+        "gains": 1,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.0979166666666664,
+          "p95": 2.841666666666667,
+          "means": {
+            "drift_px": 0.011649731125,
+            "overshoot_px": 15.677576750707813,
+            "chatter": 0.734530090625,
+            "error_px": 0.0116496935546875,
+            "angle_deg": 4.285594485815e-06,
+            "speed_px_s": 2.40062880890625e-06,
+            "spin_deg_s": 4.532038034696875e-05
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 63,
+          "ci": [
+            91.66589831521345,
+            99.72364581072146
+          ],
+          "invalid": 0,
+          "timeouts": 1,
+          "timeout_rate": 0.015625,
+          "median": 2.029166666666667,
+          "p95": 2.8916666666666666,
+          "means": {
+            "drift_px": 0.00788628760625,
+            "overshoot_px": 11.151462469712031,
+            "chatter": 0.60618678671875,
+            "error_px": 0.0073914183734375,
+            "angle_deg": 3.6227260921875e-05,
+            "speed_px_s": 6.3101651946875e-06,
+            "spin_deg_s": 0.00015764372842101563
+          }
+        }
+      },
+      "resize": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.975,
+          "p95": 2.8291666666666666,
+          "means": {
+            "drift_px": 0.011649730757812499,
+            "overshoot_px": 0.029931862314062502,
+            "chatter": 0.42316736296875,
+            "error_px": 0.01164969459375,
+            "angle_deg": 1.78267743509375e-08,
+            "speed_px_s": 1.304541479953125e-06,
+            "spin_deg_s": 1.23831787178125e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.9541666666666666,
+          "p95": 2.8208333333333333,
+          "means": {
+            "drift_px": 0.007391734796875,
+            "overshoot_px": 0.039361822409375,
+            "chatter": 0.40310891296875,
+            "error_px": 0.0073915547796875,
+            "angle_deg": 2.4843557296874998e-05,
+            "speed_px_s": 4.4600638921875e-06,
+            "spin_deg_s": 6.7081925979687505e-06
+          }
+        }
+      },
+      "gravity": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.1791666666666667,
+          "p95": 1.4875,
+          "means": {
+            "drift_px": 0.0123224166875,
+            "overshoot_px": 0.147780993375,
+            "chatter": 0.4299885146875,
+            "error_px": 0.0123223765546875,
+            "angle_deg": 0.0,
+            "speed_px_s": 1.6659290423725e-06,
+            "spin_deg_s": 0.0
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.15,
+          "p95": 1.2375,
+          "means": {
+            "drift_px": 0.0072335189421875,
+            "overshoot_px": 0.083761744503125,
+            "chatter": 0.1790822375,
+            "error_px": 0.007233356540625,
+            "angle_deg": 0.002894228787546875,
+            "speed_px_s": 5.209385661875e-06,
+            "spin_deg_s": 6.30279571928125e-06
+          }
+        }
+      },
+      "jet": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.15,
+          "p95": 1.1791666666666667,
+          "means": {
+            "drift_px": 0.029781508921875,
+            "overshoot_px": 0.0582496715484375,
+            "chatter": 0.103057398421875,
+            "error_px": 0.0297814696078125,
+            "angle_deg": 0.0132909339553125,
+            "speed_px_s": 1.14380194453125e-06,
+            "spin_deg_s": 1.619736757046875e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.15,
+          "p95": 1.1916666666666667,
+          "means": {
+            "drift_px": 0.0177293292890625,
+            "overshoot_px": 0.0929279645875,
+            "chatter": 0.066703744203125,
+            "error_px": 0.017729143553125,
+            "angle_deg": 0.01670047202359375,
+            "speed_px_s": 4.96918438953125e-06,
+            "spin_deg_s": 6.6030998936875e-06
+          }
+        }
+      },
+      "load": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.0125,
+          "p95": 1.075,
+          "means": {
+            "drift_px": 0.014797401484375,
+            "overshoot_px": 0.01333351664890625,
+            "chatter": 0.017045789259375,
+            "error_px": 0.0147973781015625,
+            "angle_deg": 0.0065906444734375,
+            "speed_px_s": 5.0106921015625e-05,
+            "spin_deg_s": 1.170150632265625e-06
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.0166666666666666,
+          "p95": 1.0416666666666667,
+          "means": {
+            "drift_px": 0.006262744703125,
+            "overshoot_px": 0.0147354778234375,
+            "chatter": 0.0122527204765625,
+            "error_px": 0.006262593109375,
+            "angle_deg": 0.0041561018553125,
+            "speed_px_s": 6.59308445625e-05,
+            "spin_deg_s": 6.51590526890625e-06
+          }
+        }
+      },
+      "mixed": {
+        "gains": 2,
+        "regressions": 0,
+        "candidate": {
+          "n": 64,
+          "wins": 64,
+          "ci": [
+            94.33759393644894,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 2.5541666666666663,
+          "p95": 4.366666666666666,
+          "means": {
+            "drift_px": 0.0449774844125,
+            "overshoot_px": 48.06787563795313,
+            "chatter": 0.66993801359375,
+            "error_px": 0.0449514885015625,
+            "angle_deg": 0.0228285538015625,
+            "speed_px_s": 4.695016340625e-05,
+            "spin_deg_s": 9.144733438687968e-05
+          }
+        },
+        "incumbent": {
+          "n": 64,
+          "wins": 62,
+          "ci": [
+            89.3027081422841,
+            99.13878617313677
+          ],
+          "invalid": 0,
+          "timeouts": 2,
+          "timeout_rate": 0.03125,
+          "median": 2.572916666666667,
+          "p95": 4.216666666666667,
+          "means": {
+            "drift_px": 16.2647844363875,
+            "overshoot_px": 44.94765307927969,
+            "chatter": 0.64558795703125,
+            "error_px": 16.05873414543125,
+            "angle_deg": 5.581414220963437,
+            "speed_px_s": 0.3480379451310391,
+            "spin_deg_s": 0.2004568089542992
+          }
+        }
+      },
+      "surprise": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 100,
+          "wins": 100,
+          "ci": [
+            96.30065012310037,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.3208333333333333,
+          "p95": 1.925,
+          "means": {
+            "drift_px": 0.03544968714,
+            "overshoot_px": 2.8817589507154,
+            "chatter": 0.19192766809,
+            "error_px": 0.035449556195,
+            "angle_deg": 0.0232251385754,
+            "speed_px_s": 3.9133501468e-05,
+            "spin_deg_s": 1.417817429797e-06
+          }
+        },
+        "incumbent": {
+          "n": 100,
+          "wins": 100,
+          "ci": [
+            96.30065012310037,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.3291666666666666,
+          "p95": 1.9,
+          "means": {
+            "drift_px": 0.0159582019426,
+            "overshoot_px": 3.10868707351365,
+            "chatter": 0.21447971875,
+            "error_px": 0.0159579729671,
+            "angle_deg": 0.015462434129,
+            "speed_px_s": 3.4181708463e-05,
+            "spin_deg_s": 5.0697067159e-06
+          }
+        }
+      },
+      "opening": {
+        "gains": 0,
+        "regressions": 0,
+        "candidate": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.7895833333333333,
+          "p95": 2.254166666666667,
+          "means": {
+            "drift_px": 0.012098186916666667,
+            "overshoot_px": 0.03390261851666667,
+            "chatter": 0.35970653166666666,
+            "error_px": 0.012098143966666667,
+            "angle_deg": 1.2645729784e-08,
+            "speed_px_s": 1.566320833e-06,
+            "spin_deg_s": 2.2811357826e-06
+          }
+        },
+        "incumbent": {
+          "n": 30,
+          "wins": 30,
+          "ci": [
+            88.6486605238548,
+            100.0
+          ],
+          "invalid": 0,
+          "timeouts": 0,
+          "timeout_rate": 0.0,
+          "median": 1.7875,
+          "p95": 2.375,
+          "means": {
+            "drift_px": 0.0072862693833333336,
+            "overshoot_px": 0.07963495923333333,
+            "chatter": 0.18587271233333333,
+            "error_px": 0.007286062273333334,
+            "angle_deg": 0.0019378980357,
+            "speed_px_s": 8.645902006666666e-06,
+            "spin_deg_s": 1.0065727169e-05
+          }
+        }
+      }
+    }
+  }
+}

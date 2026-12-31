@@ -1,0 +1,124 @@
+.craft {
+  position: absolute;
+  top: -24px;
+  left: -72px;
+  width: 144px;
+  height: 48px;
+  transform: translate(80px, 80px);
+  will-change: transform;
+}
+.hull {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  color: white;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.dead .hull {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px;
+}
+.craft > svg {
+  position: absolute;
+  inset: -24px;
+  overflow: visible;
+  pointer-events: none;
+}
+.craft path {
+  transition: transform 220ms var(--ease);
+}
+.unfolded path {
+  transition-duration: 90ms;
+}
+.craft:not(.unfolded) .vertical path {
+  transform: translateY(-10px);
+}
+.craft:not(.unfolded) .side path {
+  transform: translateX(-14px);
+}
+.unfolded .vertical.near path {
+  transform: translateY(3px);
+}
+.unfolded .side.near path {
+  transform: translate(2.6px, -1.5px);
+}
+.lost {
+  display: none;
+}
+.dead .foot {
+  transition-delay: 100ms;
+}
+.craft:not(.dead) .foot {
+  transform: translateY(-6px);
+}
+.load {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: lighten;
+}
+.dead .load {
+  mix-blend-mode: darken;
+}
+
+#power {
+  cursor: grab;
+}
+#power:active {
+  cursor: grabbing;
+}
+#power:focus-visible {
+  outline-offset: 4px;
+}
+#power,
+#effects {
+  pointer-events: auto;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#page-tiles,
+#effects {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#effects {
+  cursor: crosshair;
+}
+#effects.aiming {
+  cursor: none;
+}
+[data-shot] #effects {
+  cursor: default;
+}
+#crowd,
+#timeline {
+  top: 0;
+  left: 0;
+  width: var(--free-width);
+  height: var(--free-height);
+}
+#timeline {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#arena {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#arena:active {
+  cursor: grabbing;
+}

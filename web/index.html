@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Thrustify — I trained a neural network to center a div.</title>
+    <meta
+      name="description"
+      content="One button. Eight jets. A tiny neural network flying in your browser."
+    />
+    <meta name="theme-color" content="#ececeb" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='11' width='30' height='10'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main id="screen">
+      <canvas id="exhaust"></canvas>
+      <canvas id="page-tiles"></canvas>
+      <canvas id="crowd"></canvas>
+      <canvas id="effects"></canvas>
+      <div id="craft" class="craft">
+        <button type="button" id="power" class="hull">Turn off AI</button>
+      </div>
+      <input
+        type="range"
+        id="timeline"
+        min="0"
+        max="1200"
+        step="4"
+        value="0"
+        aria-label="Replay time"
+        hidden
+      />
+      <div id="arena" hidden></div>
+      <div id="panel" data-page="closed">
+        <canvas id="panel-canvas"></canvas>
+        <button
+          id="panel-toggle"
+          class="icon-button"
+          aria-label="Break it"
+          aria-controls="panel-content"
+          aria-expanded="false"
+        >
+          <span>Break it</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6L18 18M18 6L6 18" />
+          </svg>
+        </button>
+        <aside id="panel-content" aria-label="Flight deck">
+          <div id="closeup" role="group" aria-label="Jets and weight">
+            <div
+              id="load"
+              role="slider"
+              tabindex="0"
+              aria-label="Weight. Up and down change it, left and right move it."
+              aria-valuemin="0"
+              aria-valuemax="40"
+              aria-valuenow="0"
+              aria-valuetext="None"
+            ></div>
+          </div>
+          <div id="distance" role="img" aria-label="Pixels from center"></div>
+          <div id="memory" role="img" aria-label="Its 32 memory cells at work"></div>
+          <div
+            id="history"
+            role="img"
+            aria-label="Distance from center and fuel burnt over the last five seconds"
+          ></div>
+          <div
+            id="outcomes"
+            role="group"
+            aria-label="Every combination of broken jets. Use arrow keys to explore."
+          ></div>
+          <div id="toolbar">
+            <button
+              id="gravity"
+              class="icon-button fly"
+              role="switch"
+              aria-checked="false"
+              aria-label="Reverse gravity"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19.25H20" />
+                <path class="solid" d="M9 5h6v6H9z" />
+              </svg>
+            </button>
+            <button id="surprise" class="icon-button fly" aria-label="Surprise me">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.75 3.75h16.5v16.5H3.75z" />
+                <path
+                  class="solid"
+                  d="M7 7h3v3H7zM14 7h3v3h-3zM10.5 10.5h3v3h-3zM7 14h3v3H7zM14 14h3v3h-3z"
+                />
+              </svg>
+            </button>
+            <button id="shoot" class="icon-button fly" aria-label="Shoot a ball">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  class="solid tail"
+                  d="M8.5 12h3.5v3.5H8.5zM5.2 16.3h2.5v2.5H5.2zM3 19.5h1.5V21H3z"
+                />
+                <circle class="solid" cx="16" cy="8" r="4.5" />
+              </svg>
+            </button>
+            <button id="race" class="icon-button fly" aria-label="Race a smaller AI">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="solid" d="M4 6h11v4H4z" />
+                <path class="solid" d="M4 14h6v4H4z" />
+                <path d="M19.25 4v16" />
+              </svg>
+            </button>
+            <button id="sweep" class="icon-button fly" aria-label="Test all 256 jet failures">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  class="solid"
+                  d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM16 10h4v4h-4zM10 16h4v4h-4zM16 16h4v4h-4z"
+                />
+                <path class="solid" d="M11.25 11.25h1.5v1.5h-1.5zM5.25 17.25h1.5v1.5h-1.5z" />
+              </svg>
+            </button>
+            <button id="save" class="icon-button review" aria-label="Save flight">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19.25H20" />
+                <path d="M12 4v10.5M7.5 10L12 14.5L16.5 10" />
+              </svg>
+            </button>
+            <label id="open" class="icon-button review">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19.25H20" />
+                <path d="M12 15.5V5M7.5 9.5L12 5L16.5 9.5" />
+              </svg>
+              <input type="file" accept=".json" id="import" aria-label="Open flight" />
+            </label>
+            <button id="share" class="icon-button review" aria-label="Copy link">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.75 8.75h11.5v11.5H3.75z" />
+                <path d="M8.75 5.5V3.75h11.5v11.5H18.5" />
+              </svg>
+            </button>
+            <button id="timings" class="icon-button review" aria-label="Save timings">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  class="solid"
+                  d="M4 14h2.5v6H4zM8.5 10H11v10H8.5zM13 4h2.5v16H13zM17.5 12H20v8h-2.5z"
+                />
+              </svg>
+            </button>
+            <a
+              id="source"
+              class="icon-button review"
+              aria-label="Source code"
+              download="thrustify-source.zip"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8.5 6L2.5 12L8.5 18M15.5 6L21.5 12L15.5 18" />
+              </svg>
+            </a>
+            <button
+              id="pause"
+              class="icon-button fly review"
+              aria-pressed="false"
+              aria-label="Pause"
+              aria-keyshortcuts="Space"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="solid" d="M6.5 5h3.5v14H6.5zM14 5h3.5v14H14z" />
+                <path class="solid" d="M7 4.5L19.5 12L7 19.5z" />
+              </svg>
+            </button>
+            <button id="reset" class="icon-button fly" aria-label="Reset">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.75 10.5V19.25H19.25V6.75H9" />
+                <path d="M12.5 3L8.75 6.75L12.5 10.5" />
+              </svg>
+            </button>
+            <button id="step" class="icon-button fly" aria-label="One step" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="solid" d="M6 5h2.5v14H6zM11 4.5L19.5 12L11 19.5z" />
+              </svg>
+            </button>
+          </div>
+        </aside>
+        <div id="race-controls">
+          <button id="again" class="icon-button" aria-label="Throw again">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.75 10.5V19.25H19.25V6.75H9" />
+              <path d="M12.5 3L8.75 6.75L12.5 10.5" />
+            </svg>
+          </button>
+          <button id="slow" class="icon-button" aria-label="Replay at half speed">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6.75 5L18.5 12L6.75 19z" />
+              <path class="solid" d="M6.75 5L12.6 8.5V15.5L6.75 19z" />
+            </svg>
+          </button>
+          <button id="resume" class="icon-button" aria-label="Play" aria-keyshortcuts="Space">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="solid" d="M7 4.5L19.5 12L7 19.5z" />
+            </svg>
+          </button>
+        </div>
+        <output id="caption" aria-live="polite"></output>
+        <data id="backend" hidden>Wasm</data>
+      </div>
+    </main>
+  </body>
+</html>

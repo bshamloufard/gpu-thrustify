@@ -1,0 +1,68 @@
+#distance,
+#memory {
+  bottom: calc(2 * var(--cell) + 126px);
+  height: 56px;
+}
+#distance {
+  left: 16px;
+  width: 184px;
+}
+#memory {
+  right: 16px;
+  width: 112px;
+}
+#history {
+  left: 0;
+  right: 0;
+  bottom: calc(2 * var(--cell));
+  height: 108px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#outcomes {
+  --side: min(8 * var(--cell), 100vh - 2 * var(--cell) - 24px);
+  left: calc(50% - var(--side) / 2);
+  bottom: calc(2 * var(--cell) + 12px);
+  width: var(--side);
+  height: var(--side);
+  display: grid;
+  grid-template: repeat(16, 1fr) / repeat(16, 1fr);
+  touch-action: none;
+}
+[data-content="review"] :is(#distance, #memory, #history),
+#panel:not([data-content="review"]) #outcomes {
+  visibility: hidden;
+}
+[data-content="review"] #outcomes [aria-current]::before {
+  animation: appear 120ms 260ms backwards;
+}
+@keyframes appear {
+  0% {
+    opacity: 0;
+  }
+}
+
+@media (max-height: 640px), (max-width: 699px) and (orientation: portrait) {
+  #distance,
+  #memory {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  #history {
+    display: none;
+  }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  #history {
+    display: block;
+    top: calc(5 * var(--cell) + 22px);
+    bottom: calc(var(--cell) + 36px + var(--safe-bottom));
+    height: auto;
+  }
+  #outcomes {
+    --side: calc(5 * var(--cell) + 76px);
+    top: 12px;
+    bottom: auto;
+  }
+}

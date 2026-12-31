@@ -1,0 +1,86 @@
+#closeup {
+  --jet-cell: calc(0.875 * var(--cell));
+  top: var(--closeup-top);
+  left: calc(50% - 4 * var(--jet-cell));
+  margin-top: calc(2 * (var(--cell) - var(--jet-cell)));
+  display: grid;
+  grid-template: repeat(4, var(--jet-cell)) / repeat(8, var(--jet-cell));
+}
+[data-content="review"] #closeup {
+  top: calc((100% - 684px) / 2);
+}
+#closeup > * {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#load {
+  grid-area: 2 / 2 / 4 / 8;
+}
+#load:active {
+  cursor: grabbing;
+}
+#load:focus-visible {
+  outline-offset: 3px;
+}
+
+#closeup button,
+#outcomes button {
+  position: relative;
+}
+#closeup button::before,
+#outcomes [aria-current]::before {
+  --corner: linear-gradient(#000 0 0);
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid var(--ink);
+  mask:
+    var(--corner) 0 0,
+    var(--corner) 100% 0,
+    var(--corner) 0 100%,
+    var(--corner) 100% 100%;
+  mask-size: 30% 30%;
+  mask-repeat: no-repeat;
+}
+#closeup button::before {
+  transform: scale(1.25);
+  opacity: 0;
+  transition:
+    transform 160ms var(--ease),
+    opacity 100ms;
+}
+#closeup button.over::before {
+  transform: none;
+  opacity: 1;
+}
+#closeup button:active::before {
+  transform: scale(0.8);
+  opacity: 1;
+}
+[data-page="fly"]:not(.taught) #closeup button::before {
+  animation: point-out 520ms calc(620ms + var(--order) * 55ms) var(--ease) backwards;
+}
+@keyframes point-out {
+  0% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  35%,
+  60% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+@media (max-height: 699px), (max-width: 699px) and (orientation: portrait) {
+  [data-content="review"] #closeup {
+    top: calc(-8 * var(--cell));
+    visibility: hidden;
+  }
+}

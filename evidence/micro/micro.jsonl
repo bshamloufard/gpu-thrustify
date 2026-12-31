@@ -1,0 +1,21 @@
+{"seconds": 0.0025465290000283858, "config": {"model": "micro", "seed": 17, "out": "runs/moon/frozen-micro"}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "2117696f15125bf3e57eb462280e586229bdd14d"}
+{"seconds": 2.427341714999784, "warm": 500, "cost": 10.39599895477295}
+{"seconds": 4.18358135500057, "warm": 1000, "cost": 6.244116306304932}
+{"seconds": 6.130938395001067, "warm": 1500, "cost": 5.96736478805542}
+{"seconds": 15.037550705001195, "refine": false, "update": 150, "loss": 0.8066508769989014, "steps": 3072000}
+{"seconds": 24.70264685100119, "refine": false, "update": 300, "loss": 0.1864505410194397, "steps": 6144000}
+{"seconds": 34.42093211100109, "refine": false, "update": 450, "loss": 2.082674980163574, "steps": 9216000}
+{"seconds": 46.18314347900014, "refine": false, "update": 600, "loss": 1.9412988424301147, "steps": 12288000}
+{"seconds": 56.24633306500073, "refine": false, "update": 750, "loss": 3.0811374187469482, "steps": 15360000}
+{"seconds": 66.77736763100074, "refine": false, "update": 900, "loss": 2.080685615539551, "steps": 18432000}
+{"seconds": 78.2201464560003, "refine": false, "update": 1050, "loss": 1.7905536890029907, "steps": 21504000}
+{"seconds": 89.24655481199989, "refine": false, "update": 1200, "loss": 1.529601812362671, "steps": 24576000}
+{"seconds": 100.24016069900063, "refine": false, "update": 1350, "loss": 1.8799556493759155, "steps": 27648000}
+{"seconds": 110.83088899500035, "refine": false, "update": 1500, "loss": 1.6480097770690918, "steps": 30720000}
+{"seconds": 120.98038631599957, "refine": false, "update": 1650, "loss": 1.4348477125167847, "steps": 33792000}
+{"seconds": 130.43151565100015, "refine": false, "update": 1800, "loss": 1.953938364982605, "steps": 36864000}
+{"seconds": 140.5724648890009, "refine": true, "update": 150, "loss": 2.0929324626922607, "steps": 3072000}
+{"seconds": 150.7069643040013, "refine": true, "update": 300, "loss": 2.0394389629364014, "steps": 6144000}
+{"seconds": 161.86403237100058, "refine": true, "update": 450, "loss": 2.5599794387817383, "steps": 9216000}
+{"seconds": 172.84353784900122, "refine": true, "update": 600, "loss": 1.7622497081756592, "steps": 12288000}
+{"seconds": 173.0750211120012, "artifact": "micro.mjs", "size": 932}

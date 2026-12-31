@@ -1,0 +1,18 @@
+{
+  "development": {
+    "cases": 514,
+    "disputed": [],
+    "exact": 514,
+    "maxGap": 0
+  },
+  "wasm": {
+    "samples": 10000,
+    "max_command": 7.152557373046875e-07,
+    "max_memory": 2.5853514671325684e-06
+  },
+  "native": {
+    "samples": 10000,
+    "max_command": 7.152557373046875e-07,
+    "max_memory": 2.5853514671325684e-06
+  }
+}

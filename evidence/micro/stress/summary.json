@@ -1,0 +1,250 @@
+{
+  "split": "stress",
+  "revision": "f6c484940d89e58293849e249de31428de953168",
+  "node": "v24.22.3",
+  "rust": "rustc 1.90.0 (1159e78c4 2025-09-14)",
+  "pilots": {
+    "tiny": {
+      "controller": "web/tiny.js",
+      "compute_s": 2.4581352650002373,
+      "peak_idle_px": 0.07324399,
+      "idle_pass": true,
+      "trace_sha256": "f28e6a654129174a92276aa38619028af0a87041e4ef2a36c08f8416b2eafa7b",
+      "model_sha256": "25537cdc91d17afd7fef0b09c79187db2428b06030149f124be81df94bc6ce89",
+      "raw_bytes": 1331,
+      "gzip_bytes": 1016
+    },
+    "pilot": {
+      "controller": "models/pilot.bin",
+      "compute_s": 0.6536027140009537,
+      "peak_idle_px": 0.0075781546,
+      "idle_pass": true,
+      "trace_sha256": "b8d98903d6aa95be3a671f0776f6dc86d52eacbb63a3f190608d329f979aa219",
+      "model_sha256": "bb56a1a6ead39089f3a37a13e27734c1ee46f2fb86392e0f12ac72312675e163",
+      "raw_bytes": 20036,
+      "gzip_bytes": 18715
+    },
+    "micro": {
+      "controller": "models/micro.mjs",
+      "compute_s": 1.4786167630009004,
+      "peak_idle_px": 0.07858986,
+      "idle_pass": true,
+      "trace_sha256": "557fc1181d8dde0fa39e9a4e9bbcb38a2d7841248425c9463a84c19926b23121",
+      "model_sha256": "c8f89e4a403870ceaa3f5246a008f66241195014de2419edd0b517ba12bac0f0",
+      "raw_bytes": 932,
+      "gzip_bytes": 730
+    },
+    "mirror": {
+      "controller": "models/mirror.bin",
+      "compute_s": 3.549326692998875,
+      "peak_idle_px": 0.06143482,
+      "idle_pass": true,
+      "trace_sha256": "595f0cff65636098dd91ab2c953d2e5962c6532b98eb3776e751a97a24d22517",
+      "model_sha256": "2fdaf4a0c36e10db9649e9fb58baac219e27bf77aadbd590558bf3d5e1e5fb70",
+      "raw_bytes": 904,
+      "gzip_bytes": 872
+    }
+  },
+  "comparisons": {
+    "micro-vs-tiny": {
+      "destruction": {
+        "gains": 15,
+        "regressions": 6,
+        "candidate": {
+          "n": 256,
+          "wins": 21,
+          "ci": [
+            5.427759173050018,
+            12.214328844258208
+          ],
+          "invalid": 0,
+          "timeouts": 235,
+          "timeout_rate": 0.91796875,
+          "median": 2.9583333333333335,
+          "p95": 4.7875,
+          "means": {
+            "drift_px": 264.67397781285547,
+            "overshoot_px": 116.38710404858594,
+            "chatter": 0.8173031627304688,
+            "error_px": 255.19600581307031,
+            "angle_deg": 20.52401992231836,
+            "speed_px_s": 31.48508750882665,
+            "spin_deg_s": 35.036016522602274
+          }
+        },
+        "incumbent": {
+          "n": 256,
+          "wins": 12,
+          "ci": [
+            2.7014850886218116,
+            8.01330192079645
+          ],
+          "invalid": 0,
+          "timeouts": 244,
+          "timeout_rate": 0.953125,
+          "median": 3.8479166666666664,
+          "p95": 4.808333333333334,
+          "means": {
+            "drift_px": 390.23684384044924,
+            "overshoot_px": 135.3576660679297,
+            "chatter": 0.6355222587929688,
+            "error_px": 372.03097612408595,
+            "angle_deg": 72.0790574671797,
+            "speed_px_s": 59.13733361998887,
+            "spin_deg_s": 34.33954789978669
+          }
+        }
+      }
+    },
+    "micro-vs-pilot": {
+      "destruction": {
+        "gains": 4,
+        "regressions": 18,
+        "candidate": {
+          "n": 256,
+          "wins": 21,
+          "ci": [
+            5.427759173050018,
+            12.214328844258208
+          ],
+          "invalid": 0,
+          "timeouts": 235,
+          "timeout_rate": 0.91796875,
+          "median": 2.9583333333333335,
+          "p95": 4.7875,
+          "means": {
+            "drift_px": 264.67397781285547,
+            "overshoot_px": 116.38710404858594,
+            "chatter": 0.8173031627304688,
+            "error_px": 255.19600581307031,
+            "angle_deg": 20.52401992231836,
+            "speed_px_s": 31.48508750882665,
+            "spin_deg_s": 35.036016522602274
+          }
+        },
+        "incumbent": {
+          "n": 256,
+          "wins": 35,
+          "ci": [
+            9.997371803403965,
+            18.420517781733096
+          ],
+          "invalid": 0,
+          "timeouts": 221,
+          "timeout_rate": 0.86328125,
+          "median": 2.4833333333333334,
+          "p95": 4.5375,
+          "means": {
+            "drift_px": 256.62399547794377,
+            "overshoot_px": 131.7699537976211,
+            "chatter": 1.0050307237109375,
+            "error_px": 237.0564416709496,
+            "angle_deg": 30.404498267881394,
+            "speed_px_s": 78.99514706325358,
+            "spin_deg_s": 110.37032930701803
+          }
+        }
+      }
+    },
+    "mirror-vs-tiny": {
+      "destruction": {
+        "gains": 31,
+        "regressions": 1,
+        "candidate": {
+          "n": 256,
+          "wins": 42,
+          "ci": [
+            12.372760097050346,
+            21.43303027200113
+          ],
+          "invalid": 0,
+          "timeouts": 214,
+          "timeout_rate": 0.8359375,
+          "median": 2.7041666666666666,
+          "p95": 4.629166666666666,
+          "means": {
+            "drift_px": 255.05848625619726,
+            "overshoot_px": 124.65334269733594,
+            "chatter": 0.8516060081640625,
+            "error_px": 240.47167592865978,
+            "angle_deg": 36.19588787557656,
+            "speed_px_s": 60.446493922825766,
+            "spin_deg_s": 56.538289198723206
+          }
+        },
+        "incumbent": {
+          "n": 256,
+          "wins": 12,
+          "ci": [
+            2.7014850886218116,
+            8.01330192079645
+          ],
+          "invalid": 0,
+          "timeouts": 244,
+          "timeout_rate": 0.953125,
+          "median": 3.8479166666666664,
+          "p95": 4.808333333333334,
+          "means": {
+            "drift_px": 390.23684384044924,
+            "overshoot_px": 135.3576660679297,
+            "chatter": 0.6355222587929688,
+            "error_px": 372.03097612408595,
+            "angle_deg": 72.0790574671797,
+            "speed_px_s": 59.13733361998887,
+            "spin_deg_s": 34.33954789978669
+          }
+        }
+      }
+    },
+    "mirror-vs-pilot": {
+      "destruction": {
+        "gains": 10,
+        "regressions": 3,
+        "candidate": {
+          "n": 256,
+          "wins": 42,
+          "ci": [
+            12.372760097050346,
+            21.43303027200113
+          ],
+          "invalid": 0,
+          "timeouts": 214,
+          "timeout_rate": 0.8359375,
+          "median": 2.7041666666666666,
+          "p95": 4.629166666666666,
+          "means": {
+            "drift_px": 255.05848625619726,
+            "overshoot_px": 124.65334269733594,
+            "chatter": 0.8516060081640625,
+            "error_px": 240.47167592865978,
+            "angle_deg": 36.19588787557656,
+            "speed_px_s": 60.446493922825766,
+            "spin_deg_s": 56.538289198723206
+          }
+        },
+        "incumbent": {
+          "n": 256,
+          "wins": 35,
+          "ci": [
+            9.997371803403965,
+            18.420517781733096
+          ],
+          "invalid": 0,
+          "timeouts": 221,
+          "timeout_rate": 0.86328125,
+          "median": 2.4833333333333334,
+          "p95": 4.5375,
+          "means": {
+            "drift_px": 256.62399547794377,
+            "overshoot_px": 131.7699537976211,
+            "chatter": 1.0050307237109375,
+            "error_px": 237.0564416709496,
+            "angle_deg": 30.404498267881394,
+            "speed_px_s": 78.99514706325358,
+            "spin_deg_s": 110.37032930701803
+          }
+        }
+      }
+    }
+  }
+}

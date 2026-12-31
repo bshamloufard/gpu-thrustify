@@ -1,0 +1,15 @@
+{
+  "name": "thrustify",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@webgpu/types": "0.1.74",
+    "esbuild": "0.25.12",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "start": "npm run build && python3 -m http.server 3000 --directory dist"
+  }
+}
