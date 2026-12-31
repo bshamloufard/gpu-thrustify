@@ -46,3 +46,12 @@ class StartupTest(SiteTest):
         expect(self.site.panel_content).to_be_visible()
         self.page.mouse.up()
         expect(self.site.power).to_have_text("Turn on AI")
+
+
+class PlainHttpTest(SiteTest):
+    def test_it_starts_where_the_browser_cannot_hash(self):
+        """That is how a phone sees the page when a computer nearby serves it."""
+        self.page.add_init_script("delete Crypto.prototype.subtle")
+        self.site.open(self.url)
+        self.assertFalse(self.page.evaluate("'subtle' in crypto"))
+        self.site.wait_until("buttonRests")
