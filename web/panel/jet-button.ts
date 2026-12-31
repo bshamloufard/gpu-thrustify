@@ -1,4 +1,5 @@
 import { jets } from "../flight/jets";
+import { haptics } from "../haptics";
 import { PointerDrag } from "../input";
 import { clockwiseOrder } from "./closeup-jet";
 
@@ -15,6 +16,7 @@ export class JetButton extends PointerDrag {
     this.node.setAttribute("aria-label", jets[jet].label);
     this.node.style.gridArea = gridAreas[jet];
     this.node.style.setProperty("--order", String(clockwiseOrder[jet]));
+    haptics.cover(this.node);
     this.node.addEventListener("click", ({ detail }) => {
       const fromKeyboard = detail === 0;
       if (!this.pulled || fromKeyboard) toggle();

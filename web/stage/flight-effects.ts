@@ -4,10 +4,11 @@ import { palette } from "../drawing/palette";
 import type { Load } from "../flight/actions";
 import type { Flight } from "../flight/state";
 import { toPixels } from "../flight/units";
-import { clamp, type Moving, type Point, type Pose, unit } from "../geometry";
+import { clamp, distanceBetween, type Moving, type Point, type Pose, unit } from "../geometry";
 import { findImpact, hullSurface, type Impact, type Surface, wallSurface } from "./impact";
 import type { Stage } from "./stage";
 
+const MIN_FELT_JOLT = 200;
 const corners = [-72, 72].flatMap((x) => [-24, 24].map((y) => ({ x, y })));
 
 type Moment = {
@@ -23,6 +24,8 @@ export class FlightEffects {
   ball?: Moving;
   /** At close range a ball hits before any frame has shown it. */
   shot?: { from: Point; velocity: Point };
+  /** Something has struck the button, with a power from 0 to 1. */
+  onHit?: (power: number) => void;
   private last?: Moment;
 
   constructor(private readonly stage: Stage) {}
@@ -49,19 +52,23 @@ export class FlightEffects {
     const change = { x: velocity.x - last.velocity.x, y: velocity.y - last.velocity.y };
     const jolt = Math.hypot(change.x, change.y);
     if (!last.ball && state.touching && jolt > 80) this.raiseDust(pose, change, jolt);
+    const walls = wallSurface(origin, size);
+    if (jolt > MIN_FELT_JOLT && isPushedOff(walls, pose, change)) this.onHit?.(clamp(jolt / 1500));
     if (!before) return;
     this.ball = ball;
-    const walls = wallSurface(origin, size);
     if (ball) {
       this.moveBall(before, ball, walls, origin.scale);
     } else {
-      const surfaces = [hullSurface(last.pose), walls];
-      const impact = findImpact(before, seconds || FRAME_SECONDS, 12 * origin.scale, surfaces);
-      this.breakBall(before, jolt, impact);
+      const hull = hullSurface(last.pose);
+      const reach = 12 * origin.scale;
+      const impact = findImpact(before, seconds || FRAME_SECONDS, reach, [hull, walls]);
+      const power = this.breakBall(before, jolt, impact);
+      if (impact?.surface === hull) this.onHit?.(power);
     }
   }
 
   private shatterJets(lost: number, pose: Pose, velocity: Point) {
+    if (lost) this.onHit?.(1);
     exits.forEach((exit, jet) => {
       if (!(lost & (1 << jet))) return;
       const vx = 0.6 * velocity.x + 120 * exit.dx;
@@ -94,12 +101,14 @@ export class FlightEffects {
   private breakBall(ball: Moving, jolt: number, impact?: Impact) {
     const { point, normal } = impact ?? { point: ball, normal: { x: 0, y: 0 } };
     const { direction, force } = rebound(ball, normal);
-    if (impact) this.burst(point, direction, clamp(Math.max(force, jolt) / 1500, 0.2));
+    const power = clamp(Math.max(force, jolt) / 1500, 0.2);
+    if (impact) this.burst(point, direction, power);
     const speed = 0.2 * Math.hypot(ball.vx, ball.vy);
     const vx = speed * direction.x;
     const vy = speed * direction.y;
     const { x, y } = point;
     this.stage.debris.shatter({ x, y, vx, vy, count: 9, size: 9, color: palette.you });
+    return power;
   }
 
   private raiseDust(pose: Pose, change: Point, jolt: number) {
@@ -119,6 +128,16 @@ export class FlightEffects {
 function place(origin: Pose, point: Point, velocity: Point = { x: 0, y: 0 }): Moving {
   const { x: vx, y: vy } = toPixels(velocity);
   return { ...origin.fromLocal(toPixels(point)), vx: origin.scale * vx, vy: origin.scale * vy };
+}
+
+/** A bounce can be over before a frame shows the contact. */
+function isPushedOff(walls: Surface, pose: Pose, change: Point) {
+  return corners.some((corner) => {
+    const point = pose.fromLocal(corner);
+    const wall = walls(point);
+    const isNear = distanceBetween(point, wall) < 16 * pose.scale;
+    return isNear && (pose.x - wall.x) * change.x + (pose.y - wall.y) * change.y > 0;
+  });
 }
 
 function rebound({ vx, vy }: Moving, normal: Point) {

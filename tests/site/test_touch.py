@@ -1,7 +1,7 @@
 """Everything works with a finger on a phone."""
 
-from playwright.sync_api import Page, ViewportSize, expect
-from site_page import VERDICT, center
+from playwright.sync_api import FloatRect, Page, ViewportSize, expect
+from site_page import INK, VERDICT, center
 from site_test import FlightTest
 
 
@@ -140,3 +140,15 @@ class TouchTest(FlightTest):
     def test_the_button_finds_the_middle_when_the_phone_is_turned(self):
         self.page.set_viewport_size(ViewportSize(width=844, height=390))
         self.site.wait_until("buttonRests")
+
+    def test_the_corner_follows_a_late_safe_area(self):
+        safe_px = 34
+        panel = self.page.locator("#panel")
+        panel.evaluate("(node, px) => node.style.setProperty('--safe-bottom', px + 'px')", safe_px)
+        self.site.wait_while("isStretched", "#panel-canvas")
+        self.site.wait_until("showsColor", "#panel-canvas", INK, self.corner_edge(safe_px), 40)
+
+    def corner_edge(self, safe_px):
+        toggle = self.page.locator("#panel-toggle").bounding_box()
+        self.assertAlmostEqual(toggle["y"] + toggle["height"], 844 - safe_px, delta=1)
+        return FloatRect(x=toggle["x"] + 4, y=toggle["y"] - 1, width=100, height=3)

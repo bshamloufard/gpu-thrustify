@@ -5,6 +5,7 @@ import { Kind, type Send } from "../flight/actions";
 import type { CraftState } from "../flight/state";
 import { BUTTON_WIDTH, clampToButton, MAX_THROW_SPEED, toPixels } from "../flight/units";
 import { distanceBetween, type Point } from "../geometry";
+import { haptics } from "../haptics";
 import { PointerDrag } from "../input";
 import type { Stage } from "../stage/stage";
 import { drawThread } from "./thread";
@@ -59,6 +60,7 @@ export class Carry extends PointerDrag {
     if (!hold) return;
     this.hold = undefined;
     const end = this.sample(event);
+    haptics.tick();
     if (!this.dragged) return this.send({ kind: Kind.TogglePower }, end.time);
     this.letGo(hold);
     const velocity = throwVelocity(hold.samples, end);

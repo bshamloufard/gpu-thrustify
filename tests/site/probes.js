@@ -47,6 +47,13 @@ window.probes = {
     return document.elementFromPoint(x, y).matches(selector);
   },
 
+  /** Its box has changed since it was last fitted. */
+  isStretched(selector) {
+    const canvas = document.querySelector(selector);
+    const box = canvas.getBoundingClientRect();
+    return !isNear(canvas.width / box.width, canvas.height / box.height, 0.02);
+  },
+
   captionGlides() {
     const animations = document.querySelector("#caption").getAnimations();
     return animations.some((animation) => animation instanceof CSSTransition);

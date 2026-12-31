@@ -70,6 +70,8 @@ export class App {
     window.addEventListener("resize", this.measure);
     visualViewport!.addEventListener("resize", this.measure);
     visualViewport!.addEventListener("scroll", this.measure);
+    /** The safe area of a phone can change without any of these events. */
+    new ResizeObserver(this.measure).observe(element("panel"));
 
     exposeToBenchmark(freeFlight);
   }

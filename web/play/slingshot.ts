@@ -5,9 +5,10 @@ import type { Engine } from "../flight/engine";
 import type { CraftState } from "../flight/state";
 import { BUTTON_WIDTH, fromPixels, toPixels } from "../flight/units";
 import { mixPoints, type Point, unit } from "../geometry";
+import { haptics } from "../haptics";
 import { dragSlop, PointerDrag } from "../input";
 import type { Stage } from "../stage/stage";
-import { drawBall, drawPath, pullShot, type Shot, shotAt } from "./aim";
+import { drawBall, drawPath, MAX_SHOT_SPEED, pullShot, type Shot, shotAt } from "./aim";
 import type { Carry } from "./carry";
 import { drawThread, threadLeft } from "./thread";
 
@@ -15,12 +16,15 @@ type Aim = {
   shot: Shot;
   startedAt: number;
   wasPulled?: boolean;
+  notch?: number;
+  isOnTarget?: boolean;
   keyTarget?: Point;
   demoHand?: Point;
 };
 
 type Release = { ball: Point; pullPx: Point; releasedAt: number; isCalledOff: boolean };
 
+const NOTCHES = 4;
 const zero: Point = { x: 0, y: 0 };
 
 export class Slingshot extends PointerDrag {
@@ -57,6 +61,10 @@ export class Slingshot extends PointerDrag {
     if (!aim) return;
     aim.shot = pullShot(aim.shot.from, stage.locate(event), dragSlop(event), stage.area);
     aim.wasPulled ||= !!aim.shot.pullPx;
+    const { x, y } = aim.shot.velocity;
+    const notch = Math.floor((NOTCHES * Math.hypot(x, y)) / MAX_SHOT_SPEED + 0.01);
+    if (notch !== (aim.notch ?? 0)) haptics.tick();
+    aim.notch = notch;
   }
 
   protected drop(event: PointerEvent) {
@@ -95,6 +103,7 @@ export class Slingshot extends PointerDrag {
 
   fire(time = performance.now()) {
     const { shot } = this.aim!;
+    haptics.tick();
     this.carry.cancel();
     this.cancel();
     const from = this.letGo(shot, false);
@@ -139,10 +148,17 @@ export class Slingshot extends PointerDrag {
   private drawShot(ctx: Context, { from, velocity, pullPx }: Shot, age: number) {
     const path = this.engine.predictShot(from, velocity);
     if (!path) return;
+    this.feelTarget(path.hits);
     const [ball] = path.points;
     if (pullPx) this.drawPull(ctx, ball, pullPx);
     drawPath(ctx, path, Math.hypot(velocity.x, velocity.y), age);
     drawBall(ctx, ball, smooth(age / 0.12));
+  }
+
+  private feelTarget(isOnTarget: boolean) {
+    const aim = this.aim!;
+    if (isOnTarget && aim.isOnTarget === false && this.holding) haptics.tick();
+    aim.isOnTarget = isOnTarget;
   }
 
   private drawPull(ctx: Context, ball: Point, pullPx: Point, age = 0) {

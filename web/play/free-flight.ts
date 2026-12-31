@@ -12,6 +12,7 @@ import { Timings } from "../flight/timings";
 import { fromPixels, TICK_MS, TICKS_PER_DECISION, TICKS_PER_SECOND } from "../flight/units";
 import { clamp, type Point } from "../geometry";
 import { Crowd } from "../gpu/crowd";
+import { haptics } from "../haptics";
 import { arrowDirection, hasModifier, isShortcut } from "../input";
 import { Mode } from "../mode";
 import { caption } from "../panel/caption";
@@ -46,6 +47,9 @@ export class FreeFlight extends Mode {
     super(app);
     this.flight = new LiveFlight(engine, state);
     this.slingshot = new Slingshot(app.stage, engine, state, carry, this.apply);
+    app.craft.effects.onHit = (power) => {
+      if (app.mode === this) haptics.hit(power);
+    };
     window.addEventListener("blur", () => this.cancel());
     document.addEventListener("visibilitychange", () => {
       this.flight.resetClock();
@@ -60,6 +64,7 @@ export class FreeFlight extends Mode {
 
   enter() {
     this.app.craft.node.inert = false;
+    haptics.setStage(true);
     this.app.craft.glide();
     this.flight.resetClock();
   }
@@ -67,6 +72,7 @@ export class FreeFlight extends Mode {
   leave() {
     this.cancel();
     this.app.craft.node.inert = true;
+    haptics.setStage(false);
     this.paused = false;
     this.setCopies(1);
   }

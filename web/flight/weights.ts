@@ -14,7 +14,9 @@ export async function loadWeights() {
   const bytes = await response.arrayBuffer();
   const weights = new Float32Array(bytes);
   checkWeights(weights);
-  if (!(await sha256(bytes)).startsWith(MODEL)) throw new Error("Model version mismatch");
+  /** Browsers only have it on https and localhost, not on the address of a computer nearby. */
+  if (crypto.subtle && !(await sha256(bytes)).startsWith(MODEL))
+    throw new Error("Model version mismatch");
   return weights;
 }
 
