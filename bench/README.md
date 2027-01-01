@@ -28,7 +28,7 @@ python3 bench/run.py --modes integration
 python3 bench/run.py --modes core,serial,native,native-serial
 
 # Recompute summaries and figures from archived raw records
-unzip -q bench/results/raw.zip -d runs/review
+mkdir -p runs && unzip -q bench/results/raw.zip -d runs/review
 python3 bench/analyze.py runs/review
 python3 bench/charts.py runs/review
 ```

@@ -1,3 +1,0 @@
-{"seconds": 0.0021558920000188664, "config": {"model": "runs/free60.bin", "out": "runs/ppo-smoke-60", "updates": 2, "worlds": 64, "lr": 3e-05, "noise": 0.04, "seed": 23}, "torch": "2.9.1+cpu", "device": "cpu", "revision": "daa8966dd31ce869663190ec067bda4f26337e29"}
-{"seconds": 1.3379473740000094, "update": 1, "hz": 60, "decisions": 4096, "steps": 16384, "decisions_per_second": 9914.089644976952, "reward": -0.2325231432914734, "saturation": 0.1260986328125, "clipped": 0.098388671875, "value_loss": 29.20927619934082}
-{"seconds": 1.6177335020000783, "update": 2, "hz": 60, "decisions": 8192, "steps": 32768, "decisions_per_second": 11822.092811867973, "reward": -0.027545662596821785, "saturation": 0.02142333984375, "clipped": 0.01611328125, "value_loss": 2.5031790733337402}

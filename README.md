@@ -14,6 +14,7 @@ With rustup, Node 24 and Python 3.12 installed, run these commands at the reposi
 | --- | --- |
 | Play on [localhost](http://localhost:3000/) | `npm ci && npm start` |
 | Build static assets and a standalone HTML copy | `npm run build` |
+| Film the loop that [b3n.ai/thrustify](https://b3n.ai/thrustify) shows in link previews | `python preview/render.py` with Playwright, ffmpeg and a GPU |
 | Compare the pilot with its predecessor on development cases | `python evaluate.py --candidate models/pilot.bin --incumbent models/incumbent.bin --split dev` |
 | Verify a real failure | `python evaluate.py --verify evidence/development/throw-052.json.gz` |
 | Train the selected pilot from scratch | `bash training/reproduce.sh` after installing the CPU dependencies below |

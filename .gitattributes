@@ -6,3 +6,4 @@
 # Keep machine-local traces and the benchmark runner out of the site's source download.
 /bench export-ignore
 /BENCHMARK.md export-ignore
+/preview export-ignore
